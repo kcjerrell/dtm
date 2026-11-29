@@ -16,7 +16,7 @@ const store = proxy({
     stackCanvas: null as CanvasStack | null,
     showCanvasOutlines: false,
     srcSize: null as { width: number; height: number } | null,
-    closeTimeout: undefined as NodeJS.Timeout | undefined
+    closeTimeout: undefined as NodeJS.Timeout | undefined,
 })
 
 export function showPreview(srcElem?: HTMLImageElement | null, src?: string) {
