@@ -6,7 +6,7 @@ import { useCreateImageCompareContext } from "./hooks"
 import { ImageCompareContext } from "./state"
 
 vi.mock("@/state/settings", () => ({
-    useFlag: vi.fn().mockReturnValue([true, vi.fn()]),
+    useFlag: vi.fn().mockReturnValue([false, vi.fn()]),
     useSettingRef: () => ({ current: "pinch" }),
 }))
 

@@ -7,9 +7,9 @@ import type { Format } from "@/commands"
 import { getStoreName } from "@/utils/helpers"
 
 let settingStore: ReturnType<typeof initStore> | undefined
-const subscriptions = new Map<SettingsKey, Set<(value: Settings[SettingsKey]) => void>>()
-
 let storeSyncedAndReady = false
+const subscriptions = new Map<SettingsKey, Set<(value: Settings[SettingsKey]) => void>>()
+const loadTasks: (() => void | Promise<void>)[] = []
 
 const defaultSettings = {
     "vidExport.framesFilenamePattern": "clip_%%%_frame_###",
@@ -45,13 +45,22 @@ function initStore() {
             saveOnChange: true,
             saveStrategy: "immediate",
             syncStrategy: "immediate",
+            hooks: {
+                beforeFrontendSync: (state) => {
+                    // migration tasks for first sync
+                    if (!storeSyncedAndReady) {
+                        // if this key is not present, the app has never been launched before
+                        const firstLaunch = !state["app.currentView"]
+
+                        if (!state["app.zoomMode"] && !firstLaunch) {
+                            loadTasks.push(() => updateFlag("notifyPinchZoom", true))
+                        }
+                    }
+                    return state
+                },
+            },
         },
     )
-
-    for (const key in defaultSettings) {
-        if (key in storeInstance.state) continue
-        update(storeInstance.state, key as SettingsKey, defaultSettings[key as keyof Settings])
-    }
 
     return storeInstance
 }
@@ -62,7 +71,19 @@ function initStore() {
 export async function loadSettingsStore() {
     const store = getSettingStore(true)
     await store.start()
+
+    // it is unclear exactly how tauri store reconciles an updated initial value
+    // with an existing saved store. we will assign any missing keys to be sure
+    for (const key in defaultSettings) {
+        if (key in store.state) continue
+        update(store.state, key as SettingsKey, defaultSettings[key as keyof Settings])
+    }
+
     storeSyncedAndReady = true
+
+    while (loadTasks.length > 0) {
+        await loadTasks.pop()?.()
+    }
 }
 
 function getSettingStore(initialLoad = false) {

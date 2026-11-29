@@ -8,7 +8,7 @@ import { comparisonZoomProperties } from "./imageGeometry"
 import Root, { type ImageCompareRootProps } from "./Root"
 
 vi.mock("@/state/settings", () => ({
-    useFlag: vi.fn().mockReturnValue([true, vi.fn()]),
+    useFlag: vi.fn().mockReturnValue([false, vi.fn()]),
     useSetting: () => ["compare"],
     useSettingRef: () => ({ current: "pinch" }),
 }))

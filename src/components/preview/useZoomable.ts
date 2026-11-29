@@ -58,20 +58,21 @@ export function useZoomable(
 
     const getElapsed = useElapsed(true)
 
-    const [flag, _] = useFlag("notifyPinchZoom")
+    const [shouldNotify] = useFlag("notifyPinchZoom")
     useEffect(() => {
-        if (!flag) {
-            queueMicrotask(() => {
-                if (getFlag("notifyPinchZoom")) return
-                updateFlag("notifyPinchZoom", true)
-                toaster.create({
-                    title: "Controls have changed",
-                    description: NotifyPinchToast(zoomMode.current),
-                    closable: true,
-                })
+        if (!shouldNotify) return
+
+        queueMicrotask(() => {
+            // Multiple previews can observe the same flag; only the first should consume it.
+            if (!getFlag("notifyPinchZoom")) return
+            updateFlag("notifyPinchZoom", false)
+            toaster.create({
+                title: "Controls have changed",
+                description: NotifyPinchToast(zoomMode.current),
+                closable: true,
             })
-        }
-    }, [flag, zoomMode])
+        })
+    }, [shouldNotify, zoomMode])
 
     const setMv = useCallback(
         (immediate = false) => {

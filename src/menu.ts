@@ -284,7 +284,7 @@ async function createOptionsMenu(opts?: CreateOptionMenuOpts) {
                         "app.zoomMode",
                         getSetting("app.zoomMode") === "pinch" ? "scroll" : "pinch",
                     )
-                    updateFlag("notifyPinchZoom", false)
+                    updateFlag("notifyPinchZoom")
                 },
             }),
             await Separator(),

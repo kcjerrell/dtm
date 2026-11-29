@@ -7,12 +7,21 @@ import { beforeEach, expect, it, vi } from "vitest"
 const savedSettings = vi.hoisted(() => ({ state: {} as Record<string, unknown> }))
 
 vi.mock("@tauri-store/valtio", () => ({
-    store: (_name: string, defaults: Record<string, unknown>) => {
+    store: (
+        _name: string,
+        defaults: Record<string, unknown>,
+        options: {
+            hooks?: {
+                beforeFrontendSync: (saved: Record<string, unknown>) => Record<string, unknown>
+            }
+        },
+    ) => {
         const state = proxy(defaults)
         return {
             state,
             start: async () => {
-                Object.assign(state, savedSettings.state)
+                const saved = savedSettings.state
+                Object.assign(state, options.hooks?.beforeFrontendSync(saved) ?? saved)
             },
         }
     },
@@ -24,7 +33,7 @@ beforeEach(() => {
 })
 
 it("loads saved flags and adds or removes flags without duplicates", async () => {
-    savedSettings.state = { "app.flags": ["mediastore_migration"] }
+    savedSettings.state = { "app.zoomMode": "pinch", "app.flags": ["mediastore_migration"] }
     const { getFlag, getSetting, loadSettingsStore, updateFlag } = await import("./settings")
     await loadSettingsStore()
 
@@ -36,6 +45,44 @@ it("loads saved flags and adds or removes flags without duplicates", async () =>
     updateFlag("mediastore_migration", false)
     expect(getSetting("app.flags")).toEqual(["notify_pinch_zoom"])
 })
+
+it.each([
+    { description: "a first launch", saved: {}, mode: "pinch", flags: [] },
+    {
+        description: "an upgrade from before zoom settings",
+        saved: { "app.installId": "existing-install", "app.flags": ["another_flag"] },
+        mode: "pinch",
+        flags: ["another_flag", "notifyPinchZoom"],
+    },
+    {
+        description: "an upgrade without an install ID",
+        saved: { "app.currentView": "projects" },
+        mode: "pinch",
+        flags: ["notifyPinchZoom"],
+    },
+    {
+        description: "a launch after the notification was consumed",
+        saved: { "app.installId": "existing-install", "app.zoomMode": "scroll", "app.flags": [] },
+        mode: "scroll",
+        flags: [],
+    },
+    {
+        description: "a launch with a pending notification",
+        saved: { "app.zoomMode": "scroll", "app.flags": ["notifyPinchZoom"] },
+        mode: "scroll",
+        flags: ["notifyPinchZoom"],
+    },
+])(
+    "loads the zoom mode and notification flags for $description",
+    async ({ saved, mode, flags }) => {
+        savedSettings.state = saved
+        const { getSetting, loadSettingsStore } = await import("./settings")
+        await loadSettingsStore()
+
+        expect(getSetting("app.zoomMode")).toBe(mode)
+        expect(getSetting("app.flags")).toEqual(flags)
+    },
+)
 
 it("reacts to the selected flag and follows changes to the flag name", async () => {
     const { getFlag, loadSettingsStore, updateFlag, updateSetting, useFlag } = await import(

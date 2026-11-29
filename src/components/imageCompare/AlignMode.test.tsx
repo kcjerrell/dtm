@@ -58,7 +58,7 @@ vi.mock("../toolbar/ToolbarSection", () => ({
 }))
 vi.mock("./hooks", () => ({ useImageCompareHooks: () => testHooks }))
 vi.mock("@/state/settings", () => ({
-    useFlag: vi.fn().mockReturnValue([true, vi.fn()]),
+    useFlag: vi.fn().mockReturnValue([false, vi.fn()]),
     useSettingRef: () => ({ current: "pinch" }),
 }))
 vi.mock("../ui/toaster", () => ({
