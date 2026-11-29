@@ -491,7 +491,7 @@ function Settings(props: ModeSettingProps<SliderModeProps>) {
                     isSelected={sliderTrail === "none"}
                     onClick={() => selectEffect("none")}
                 >
-                    X{/*<FaToggleOff />*/}
+                    X
                 </ToolbarButton>
                 <ToolbarButton
                     itemId={"brightness"}

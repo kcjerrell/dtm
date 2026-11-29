@@ -88,7 +88,6 @@ const themeConfig = defineConfig({
         html: {
             overscrollBehavior: "none",
             fontSize: "var(--app-base-size)",
-            // zoom: 1.5
         },
         body: {
             fontFamily: "-apple-system, BlinkMacSystemFont, sans-serif;",
@@ -108,7 +107,6 @@ const themeConfig = defineConfig({
             display: "none",
         },
         ".panel-scroll": {
-            // scrollbarGutter: "stable",
             _scrollbar: { backgroundColor: "none", width: "8px", borderRadius: "0 50% 50% 0" },
             _scrollbarThumb: {
                 backgroundColor: "fg.2/30",
@@ -120,7 +118,6 @@ const themeConfig = defineConfig({
             },
         },
         ".panel-scroll-square": {
-            // scrollbarGutter: "stable",
             _scrollbar: { backgroundColor: "none", width: "8px", borderRadius: "2px" },
             _scrollbarThumb: {
                 backgroundColor: "fg.2/50",
@@ -146,10 +143,6 @@ const themeConfig = defineConfig({
         breakpoints: {
             tall: "300px",
             wide: "600px",
-            // sm: "300px",
-            // md: "600px",
-            // lg: "900px",
-            // xl: "1200px",
         },
         recipes: {
             button: buttonRecipe,
@@ -355,11 +348,7 @@ const themeConfig = defineConfig({
                     value: "0px 1px 4px -1px #00000044, 2px 6px 10px -4px #00000022, -1px 6px 10px -4px #00000022, 0px 4px 16px -4px #00000044",
                 },
             },
-            fontSizes: {
-                // xs: { value: "0.6rem" },
-                // sm: { value: "0.75rem" },
-                // md: { value: "0.9rem" },
-            },
+            fontSizes: {},
             sizes: {
                 sidebar: {
                     value: IS_TAHOE ? "78px" : "68px",
@@ -380,9 +369,7 @@ const themeConfig = defineConfig({
                 to: { opacity: 1 },
             },
             "blink-anim": {
-                // "0%, 49.999%": { opacity: 0 },
                 "0%, 49.999%": { visibility: "hidden" },
-                // "50%, 100%": { opacity: 1 },
                 "50%, 100%": { visibility: "visible" },
             },
             "flip-button": {

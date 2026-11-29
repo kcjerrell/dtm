@@ -24,7 +24,6 @@ function Dev(props: DevComponentProps) {
 
     useEffect(() => {
         const webView = getCurrentWebviewWindow()
-        console.log("webview", webView.label)
         let isMounted = true
 
         ;(async () => {
@@ -41,14 +40,12 @@ function Dev(props: DevComponentProps) {
             } else {
                 // If the component unmounted before listen resolved
                 unlisten()
-                console.log("unmounted")
             }
         })()
 
         return () => {
             isMounted = false
             unlistenRef.current?.()
-            console.log("unmounted")
         }
     }, [state]) // Add dependencies if needed
 
@@ -59,7 +56,6 @@ function Dev(props: DevComponentProps) {
                     <ScrollArea.Content asChild>
                         <JsonView
                             objectSortKeys={true}
-                            // collapsed={4}
                             displayDataTypes={false}
                             shouldExpandNodeInitially={(_isExpanded, { value }) => {
                                 if (Array.isArray(value)) return false

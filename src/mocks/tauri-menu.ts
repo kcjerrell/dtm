@@ -27,9 +27,7 @@ export class Menu {
     static async new(_opts: any) {
         return new Menu()
     }
-    async setAsAppMenu() {
-        console.log("[Mock] setAsAppMenu")
-    }
+    async setAsAppMenu() {}
 }
 
 export type AboutMetadata = any

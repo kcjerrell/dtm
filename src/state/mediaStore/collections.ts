@@ -111,7 +111,6 @@ export class MediaCollection<
 
     private observeItems() {
         const onItemsChanged = this.options.onItemsChanged ?? (() => void 0)
-        // if (!onItemsChanged) return
         let scheduled = false
         effect(() => {
             let changed = false
@@ -244,22 +243,8 @@ export class MediaCollection<
      * @returns an array of collection items
      */
     useItemsState(): F[] {
-        // return useSyncExternalStore(
-        //     this.subscribeItems,
-        //     () => {
-        //         console.log("sync ext store", this.extSyncs++)
-        //         return this.getItems()
-        //     },
-        //     this.getItems,
-        // )
-        // const compItems = this.compItems
-        // const items = useSnapshot(compItems).items
-        // return Array.from({ length: items.length }, (_, i) => compItems.items[i])
-        // return useSnapshot(this.compItems).
-
         const ids = useSnapshot(this.itemIds)
         const items = useMemo(() => {
-            console.log("useItemsState useMemo ran", this.collectionId)
             return Array.from({ length: ids.size }, (_, i) => this.compItems.items[i])
         }, [ids])
 

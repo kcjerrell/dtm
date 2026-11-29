@@ -28,10 +28,8 @@ const PinnedIcon = (props: PinnedIconProps) => {
                 animate={isPinnedDisplay ? "pinned" : "unpinned"}
                 initial={isPinnedDisplay ? "pinned" : "unpinned"}
             >
-                {/* <rect x="0" y="0" width="200" height="200" stroke={"red"} strokeWidth={10} /> */}
                 <g>
                     <motion.g
-                        // transform="translate(20.354 33.361)"
                         variants={{
                             pinned: {
                                 rotate: 0,
@@ -53,10 +51,6 @@ const PinnedIcon = (props: PinnedIconProps) => {
                             fill="currentColor"
                         />
                         <motion.line
-                            // x1={"100"}
-                            // y1={"190"}
-                            // x2={"100"}
-                            // y2={"100"}
                             stroke="currentColor"
                             strokeWidth={18}
                             variants={{
@@ -65,14 +59,12 @@ const PinnedIcon = (props: PinnedIconProps) => {
                                     y1: 120,
                                     x2: 100,
                                     y2: 120,
-                                    // rotate: 0
                                 },
                                 unpinned: {
                                     x1: 100,
                                     y1: 120,
                                     x2: 100,
                                     y2: 200,
-                                    // rotate: 45,
                                 },
                             }}
                             style={{ x: -25, y: 12 }}
@@ -83,8 +75,6 @@ const PinnedIcon = (props: PinnedIconProps) => {
             </motion.svg>
         </ChakraSVG>
     )
-
-    // return <UnPinned />
 }
 
 export default PinnedIcon

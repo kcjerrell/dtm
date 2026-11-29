@@ -7,7 +7,11 @@ const BOTTOM = 24
 
 export function useDragWindow() {
     useEffect(() => {
-        const handlePointerDown = async (e: PointerEvent) => {
+        const handlePointerDown = async (e: React.PointerEvent) => {
+            if ((e.target as HTMLElement)?.closest('[data-no-dragwin="true"]')) {
+               return
+            }
+
             const xMax = window.innerWidth - RIGHT
             const xMin = LEFT
             const yMax = BOTTOM
@@ -16,7 +20,7 @@ export function useDragWindow() {
                 e.stopPropagation()
                 e.preventDefault()
                 let hasMoved = false
-                const win = await getCurrentWindow()
+                const win = getCurrentWindow()
                 const unlisten = await win.onMoved(() => {
                     hasMoved = true
                 })

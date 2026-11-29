@@ -4,9 +4,7 @@ export const LayoutRoot = chakra(
     "div",
     defineRecipe({
         base: {
-            // position: "absolute",
             display: "flex",
-            // width: "100%",
             justifyContent: "normal",
             alignItems: "stretch",
             gap: 0,

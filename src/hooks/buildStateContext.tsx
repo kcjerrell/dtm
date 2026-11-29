@@ -18,8 +18,6 @@ type BuildContextResult<C extends object, P = unknown, H = unknown> = {
     useContextState: () => C
     context: React.Context<{ state: C; hv: H | null } | null>
     useContextHooks: () => H
-    // getValue: () => C
-    // useSnap: () => Snapshot<C>
 }
 
 export function buildStateContext<C extends object, P = unknown, H = unknown>(

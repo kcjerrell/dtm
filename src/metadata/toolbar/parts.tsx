@@ -52,7 +52,6 @@ export const ToolbarButtonGroup = motion(
             justifyContent: "center",
             gap: 0,
             overflow: "hidden",
-            // width: "auto"
         },
     }),
 )

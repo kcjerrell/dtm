@@ -60,7 +60,6 @@ function Explorer(props: ExplorerProps) {
                     display={"flex"}
                     justifyContent={"center"}
                     alignItems={"center"}
-                    // bgColor={"blue"}
                     bottom={"0"}
                     width={"80vh"}
                     height={"10vh"}
@@ -68,7 +67,6 @@ function Explorer(props: ExplorerProps) {
                 >
                     <Panel>
                         <HStack>
-                            {/* <Input width={"10rem"} variant={"subtle"} placeholder={"min rowid"} /> */}
                             <Input
                                 ref={minRowidRef}
                                 width={"10rem"}
@@ -81,7 +79,6 @@ function Explorer(props: ExplorerProps) {
                                         return
                                     }
                                     const value = parseInt(minRowidRef.current.value, 10)
-                                    console.log(minRowidRef.current.value)
                                     state.minRowid = value
                                     state.data = []
                                     state.pageStatus = []
@@ -110,11 +107,7 @@ function Explorer(props: ExplorerProps) {
                     {snap.data.map((row, rowIndex) => {
                         return (
                             <Fragment key={row.rowid}>
-                                <Table.Row
-                                    key={row.rowid}
-                                    bgColor={"grayc.14"}
-                                    // _dark={{ bgColor: "grayc.13" }}
-                                >
+                                <Table.Row key={row.rowid} bgColor={"grayc.14"}>
                                     {columns.map((col) => (
                                         <Table.Cell key={col}>{getValue(row, col)}</Table.Cell>
                                     ))}

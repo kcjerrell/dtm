@@ -87,38 +87,6 @@ function DetailsContent(props: DetailsContentProps) {
                     className="panel-scroll"
                     overflowY={"auto"}
                 >
-                    {/* <Grid
-                            overflowY={"auto"}
-                            gridTemplateColumns={"1fr 1fr"}
-                            key={snap?.item?.id}
-                            gap={2}
-                            padding={1}
-                        >
-                            <DataItem
-                                size={"sm"}
-                                label={"Prompt"}
-                                data={snap.itemDetails.prompt?.trim() || "(none)"}
-                                gridColumn={"span 2"}
-                                maxLines={8}
-                            />
-                            <DataItem
-                                size={"sm"}
-                                label={"Negative Prompt"}
-                                data={snap.itemDetails?.negativePrompt?.trim() || "(none)"}
-                                gridColumn={"span 2"}
-                                maxLines={8}
-                            />
-                            {Object.keys(groupedConfig).map((key) => {
-                                const value = groupedConfig?.[key as keyof typeof groupedConfig]
-
-                                return (
-                                    <DataItemTemplate
-                                        key={key}
-                                        property={key as keyof typeof groupedConfig}
-                                        value={value}
-                                    />
-                                )
-                            })} */}
                     <Fragment key={details.rowid}>
                         <Row>
                             <DataItem
@@ -193,7 +161,6 @@ function DetailsContent(props: DetailsContentProps) {
                             <DataItem.TiledDecoding value={config.tiledDecoding} />
                             <DataItem.TiledDiffusion value={config.tiledDiffusion} />
                             <DataItem.Upscaler value={config.upscaler} />
-                            {/* <DataItem.Batch value={config.batch} /> */}
                             <DataItem.NumFrames value={item.num_frames ?? undefined} />
                             <DataItem.CausalInference value={config.causalInference} />
                             <DataItem.CfgZero value={config.cfgZero} />
@@ -224,7 +191,6 @@ function DetailsContent(props: DetailsContentProps) {
                             />
                         )}
                     </Fragment>
-                    {/* </Grid> */}
                 </Tabs.Content>
             </Tabs.Root>
         </Panel>

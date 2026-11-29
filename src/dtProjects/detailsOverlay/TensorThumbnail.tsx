@@ -31,7 +31,6 @@ function TensorThumbnail(props: ThumbnailProps) {
     const src = urls.tensor(projectId, tensorId, { size })
 
     if (weight !== undefined) {
-        // if (weight === 0) return null
         return (
             <ThumbnailBase position={"relative"} {...restProps}>
                 <ThumbnailImage src={src} />
@@ -41,7 +40,6 @@ function TensorThumbnail(props: ThumbnailProps) {
                     bottom={"0%"}
                     right={"50%"}
                     transform={"translateX(50%)"}
-                    // bgColor={"grays.1"}
                     fontSize={"xs"}
                     fontWeight={"semibold"}
                     padding={1}

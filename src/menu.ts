@@ -1,4 +1,5 @@
 import { getVersion } from "@tauri-apps/api/app"
+import { LogicalPosition, LogicalSize } from "@tauri-apps/api/dpi"
 import {
     type AboutMetadata,
     CheckMenuItem,
@@ -218,37 +219,26 @@ async function createAppMenus() {
                 }),
             )),
             await Separator(),
+            await MenuItem.new({
+                text: "Reset flags",
+                id: `view-reset-flags`,
+                action: async () => {
+                    updateSetting("app.flags", [])
+                },
+            }),
+            await MenuItem.new({
+                text: "Position",
+                id: "view-position",
+                action: async () => {
+                    const win = getCurrentWindow()
+                    await win.setSize(new LogicalSize({ width: 1180, height: 745 }))
+                    await win.setPosition(new LogicalPosition({ x: 86, y: 89 }))
+                    await win.setCursorPosition(
+                        new LogicalPosition({ x: 794 / 1.5152542373, y: 1098 / 1.5152542373 }),
+                    )
+                },
+            }),
         ],
-        // items: [
-        // 	await MenuItem.new({
-        // 		text: "Metadata",
-        // 		id: "view-metadata",
-        // 		action: async () => {
-        // 			AppStore.setView("metadata")
-        // 		},
-        // 	}),
-        // 	await MenuItem.new({
-        // 		text: "Vid",
-        // 		id: "view-vid",
-        // 		action: async () => {
-        // 			AppStore.setView("vid")
-        // 		},
-        // 	}),
-        // 	await MenuItem.new({
-        // 		text: "Library",
-        // 		id: "view-library",
-        // 		action: async () => {
-        // 			AppStore.setView("library")
-        // 		},
-        // 	}),
-        // 	await MenuItem.new({
-        // 		text: "Scratch",
-        // 		id: "view-scratch",
-        // 		action: async () => {
-        // 			AppStore.setView("scratch")
-        // 		},
-        // 	}),
-        // ],
     })
     const menus = [aboutSubmenu, fileSubmenu, editSubmenu, await createOptionsMenu(lastOpts)]
     if (import.meta.env.DEV) menus.push(viewSubmenu)

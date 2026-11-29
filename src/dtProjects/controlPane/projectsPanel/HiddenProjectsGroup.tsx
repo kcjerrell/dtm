@@ -49,7 +49,6 @@ function HiddenProjectsGroup(props: HiddenProjectsGroupProps) {
         >
             <PanelListItem
                 aria-label={showExcluded ? "Hide projects" : "Show hidden projects"}
-                // onClick={() => setShowExcluded(!showExcluded)}
                 color="fg.3"
                 _hover={{ color: "fg.1" }}
                 alignSelf={"center"}
@@ -62,10 +61,6 @@ function HiddenProjectsGroup(props: HiddenProjectsGroupProps) {
                 />
             </PanelListItem>
             <CollapseContent
-                // ref={collapseRef}
-                // maxH={showExcluded ? height : 0}
-                // overflow="hidden"
-                // transition={showExcluded ? "max-height 0.5s" : "none"}
                 justifyContent={"inherit"}
                 alignItems={"inherit"}
                 gap={"inherit"}

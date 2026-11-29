@@ -12,6 +12,7 @@ import { useMetadataDrop } from "./hooks/useDrop"
 import { updateMenu } from "./menu"
 import { useSetting } from "./state/settings"
 import { getView, viewDescription } from "./views"
+import { checkWhatsNew } from "./whatsNew"
 
 function App() {
     const mountedViews = useRef<Set<string>>(new Set())
@@ -37,6 +38,10 @@ function App() {
                 console.debug("Loaded app")
             })()
         }
+    }, [])
+
+    useEffect(() => {
+        checkWhatsNew()
     }, [])
 
     return (

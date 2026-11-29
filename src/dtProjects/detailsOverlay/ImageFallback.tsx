@@ -5,7 +5,6 @@ function ImageFallback() {
                 width: "70%",
                 alignSelf: "center",
                 justifySelf: "center",
-                // border: "1px solid #0000ff00",
                 aspectRatio: "1",
                 backgroundColor: "var(--chakra-colors-grays-8)",
                 WebkitMaskImage: "url(/img_not_available.svg)",

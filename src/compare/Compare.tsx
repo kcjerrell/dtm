@@ -129,16 +129,9 @@ function Compare() {
                                         flex={"1 0 0"}
                                         opacity={0.5}
                                     />
-                                    <ClearPinsButton
-                                        hasPinnedItems={hasPinnedItems}
-                                        // h={"20px"}
-                                        // minHeight={0}
-                                        paddingY={0}
-                                    />
+                                    <ClearPinsButton hasPinnedItems={hasPinnedItems} paddingY={0} />
                                     <ClearItemsButton
                                         hasUnpinnedItems={hasUnpinnedItems}
-                                        // h={"20px"}
-                                        // minHeight={0}
                                         paddingY={0}
                                     />
                                 </HStack>
@@ -374,8 +367,6 @@ function ImageItem(props: ImageItemProps) {
                     filter={
                         "drop-shadow(0 1px 1px rgba(0,0,0,1)) drop-shadow(0px 0px 4px rgba(0.2,0.2,0.2,0.5)) drop-shadow(0 -1px 1px rgba(0,0,0,1))"
                     }
-                    // transformOrigin={"top left"}
-                    // _hover={{ scale: 1.1 }}
                     transition={"all 0.2s ease"}
                 >
                     <FiX />
@@ -398,8 +389,6 @@ function ImageItem(props: ImageItemProps) {
                         onPinItem()
                     }}
                     color={"grays.14"}
-                    // transformOrigin={"top right"}
-                    // _hover={{ scale: 1.1 }}
                     transition={"all 0.2s ease"}
                 >
                     <PinnedIcon
@@ -454,16 +443,12 @@ interface ImageABButtonProps extends ComponentProps<typeof IconButton> {
 const selectedProps: IconButtonProps = {
     bgColor: "color-mix(in srgb, {colors.grays.12} 20%, var(--compare-img-side-color) 80%)",
     color: "grays.3",
-    // borderColor: "grays.3",
 }
 
 function ImageABButton(props: ImageABButtonProps) {
     const { index, side, isSelected, solo, ...restProps } = props
 
-    // const color = `${side === "A" ? "red" : "blue"}.400/${isSelected ? "100" : "50"}`
     const sideColor = side === "A" ? "red" : "blue"
-    // const mix = isSelected ? 90 : 20
-    // const color = `color-mix(in srgb, {colors.grays.12} ${100 - mix}%, {colors.${sideColor}.500} ${100}%)`
 
     const stateProps = isSelected ? selectedProps : {}
 
@@ -472,14 +457,12 @@ function ImageABButton(props: ImageABButtonProps) {
             css={{
                 "--compare-img-side-color": `{colors.${sideColor}.500}`,
             }}
-            // size={"xs"}
             minWidth={"1.5rem"}
             width={"1.5rem"}
             minHeight={"1.5rem"}
             height={"1.5rem"}
             fontSize={"1rem"}
             fontWeight={"bold"}
-            // visibility={show ? "visible" : "hidden"}
             opacity={isSelected ? 1 : 0}
             _groupHover={{
                 opacity: 1,
@@ -499,15 +482,7 @@ function ImageABButton(props: ImageABButtonProps) {
             borderLeft={side === "B" ? "0px" : "1px solid"}
             borderRight={side === "A" ? "0px" : "1px solid"}
             borderColor={`{colors.${sideColor}.500}/70`}
-            // boxShadow={ "0px 0px 2px 0px #000000"
-            // !solo
-            //     ? "0px 0px 2px 0px #00FF00"
-            //     : side === "A"
-            //       ? "-1px -1px 3px -1px #FF0000"
-            //       : "1px -1px 3px -1px #0000FF"
-            // }
             transition={"all 0.2s ease"}
-            // _hover={{ color: "grays.3", bgColor: color
             {...stateProps}
             {...getBorderRadius(side, solo)}
             {...restProps}

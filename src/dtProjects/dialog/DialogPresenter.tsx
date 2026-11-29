@@ -36,7 +36,7 @@ const _dialogs: Record<string, DialogType> = {
     "dt-archive": {
         Dialog: DtArchiveDialog as unknown as DialogComponent,
         panelProps: { width: "80vw" },
-        containerProps: {},
+        containerProps: { height: "80vh" },
     },
     settings: {
         Dialog: SettingsPanel as unknown as DialogComponent,

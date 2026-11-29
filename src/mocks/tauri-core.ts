@@ -1,6 +1,4 @@
 export const invoke = async (cmd: string, args?: any) => {
-    console.log(`[Mock] invoke: ${cmd}`, args)
-
     switch (cmd) {
         case "projects_db_project_list":
             return []
@@ -103,3 +101,5 @@ export const invoke = async (cmd: string, args?: any) => {
 export const convertFileSrc = (filePath: string) => {
     return `http://localhost:1420/mock-assets/${filePath}`
 }
+
+export const isTauri = () => false

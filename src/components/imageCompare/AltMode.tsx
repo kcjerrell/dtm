@@ -141,17 +141,6 @@ function Settings(props: ModeSettingProps<never>) {
 }
 
 function Button(props: ModeButtonProps) {
-    // const tip = (
-    //     <>
-    //         <PanelSectionHeader fontWeight={"600"}>Swap</PanelSectionHeader>
-    //         <p>
-    //             Images switch back and forth at a customizable rate. Hold <Kbd>Shift</Kbd> to
-    //             temporarily pause the animation, or <Kbd>Space</Kbd> to stop it. Holding
-    //             <Kbd>Shift</Kbd> while stopped will switch to the other image.
-    //         </p>
-    //     </>
-    // )
-
     const tip = `Images switch back and forth at a customizable rate. Hold Shift to temporarily
                  pause the animation or Space to stop it. Hold Shift while stopped to switch
                  between images.`

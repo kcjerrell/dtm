@@ -17,8 +17,6 @@ function PoseImage(props: PoseImageComponentProps) {
     useEffect(() => {
         if (projectId && tensorId) {
             DtpService.getResourceJson(projectId, null, tensorId).then(async (data) => {
-                // const points = tensorToPoints(data)
-                // const pose = pointsToPose(points, 256, 256)
                 const pose: OpenPose = JSON.parse(data)
                 const image = await drawPose(
                     pose,

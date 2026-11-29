@@ -159,7 +159,6 @@ export function useImageCommands(): [
                     const imageFull = await details.getDetails(image)
                     const config = imageFull?.config
                     if (!config) return
-                    // await navigator.clipboard.writeText(JSON.stringify(imageFull.config, null, 2))
                     await writeClipboardText(config)
                 },
                 requiresSelection: true,

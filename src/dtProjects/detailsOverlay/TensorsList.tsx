@@ -96,13 +96,6 @@ function TensorsList(props: TensorsListComponentProps) {
                                                 }
                                             />
                                         </Tooltip>
-                                        {/* {c.maskName && (
-                                        <TensorThumbnail
-                                            projectId={item.project_id}
-                                            tensorId={c.maskName}
-                                            onClick={(e) => showSubitem(e, c.maskName)}
-                                        />
-                                    )} */}
                                     </Fragment>
                                 ))}
                         </Images>
@@ -144,7 +137,6 @@ const Container = chakra(motion.div, {
         flexDirection: "row",
         padding: 0,
         height: "fit-content",
-        // transform: "translateY(15px)",
     },
 })
 
@@ -181,7 +173,6 @@ const Images = chakra(
     {
         base: {
             display: "flex",
-            // bgColor: "white",
             flexDirection: "row",
             gap: 0,
             borderRadius: "lg",

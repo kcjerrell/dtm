@@ -37,22 +37,14 @@ function ToolbarButton(props: ToolbarButtonProps) {
     } = props
 
     const [, { activeItemLayoutId, mode }] = ToolbarSectionContext.useContext()
-    // const hv = ToolbarSectionContext.useContextHooks()
 
     const showIndicator = isActive || isOpen || isWaiting || isSelected
 
     return (
         <TooltipWrapper tip={tip} tipText={tipText} tipTitle={tipTitle}>
             <Base
-                tbSelected={isSelected}
-                tbIndicator={showIndicator}
+                tbSelected={isSelected || showIndicator}
                 css={{
-                    // "--tb-indicator-color": getIndicatorColor(
-                    //     isSelected,
-                    //     isActive,
-                    //     isOpen,
-                    //     isWaiting,
-                    // ),
                     "& > *": {
                         zIndex: 5,
                     },
@@ -76,25 +68,18 @@ function ToolbarButton(props: ToolbarButtonProps) {
                 {children}
             </Base>
         </TooltipWrapper>
-
-        /*{mode === "select" && isSelected && (
-                <SelectedIndicator name={activeItemLayoutId} show={true} />
-            )}*/
     )
 }
 
 interface SelectedIndicatorProps {
     name: string
     isSelected?: boolean
-    // showIndicator?: boolean
     mode: "normal" | "select"
     indicatorColor: string
 }
 
 function SelectedIndicator(props: SelectedIndicatorProps) {
     const { name, mode, indicatorColor } = props
-    // if (!isSelected && !showIndicator) return null
-
     return (
         <MotionBox
             layoutId={mode === "select" ? name : undefined}
@@ -109,19 +94,17 @@ function SelectedIndicator(props: SelectedIndicatorProps) {
             zIndex={0}
             border="0px solid"
             borderColor={indicatorColor}
-            borderTopWidth="3px"
-            borderBottomWidth="3px"
+            borderTopWidth="4px"
+            borderBottomWidth="4px"
             borderLeft={"1px solid {colors.grayc.12}"}
             borderRight={"1px solid {colors.grayc.12}"}
-            inset="-2px -1px -2px -1px"
+            inset="-2px 0px -2px 0px"
             boxShadow={"pane0"}
             bgColor={"#ffffff44"}
             _dark={{
-                bgColor: "#ffffff11",
+                bgColor: "#00000011",
             }}
             transition={{ opacity: { duration: 0.2 }, layout: { duration: 0.2 } }}
-            // backgroundColor="grayc.12/50"
-            // _dark={{ backgroundColor: "grayc.13/50" }}
         />
     )
 }
@@ -132,13 +115,7 @@ function TooltipWrapper(props: PropsWithChildren<TooltipWrapperProps>) {
 
     if (tip || tipTitle || tipText) {
         return (
-            <Tooltip
-                tip={tip}
-                tipTitle={tipTitle}
-                tipText={tipText}
-                // ids={restProps.id ? { trigger: restProps.id } : undefined}
-                whiteSpace="normal"
-            >
+            <Tooltip tip={tip} tipTitle={tipTitle} tipText={tipText} whiteSpace="normal">
                 {children}
             </Tooltip>
         )
@@ -160,10 +137,10 @@ function getIndicatorColor(
     return "transparent"
 }
 
+const baseTransition = ["background-color", "border-color", "color"].map((t) => `${t} 0.2s ease`)
+
 const Base = chakra("button", {
     base: {
-        // boxSizing: "content-box",
-
         display: "flex",
         position: "relative",
         appearance: "none",
@@ -192,25 +169,7 @@ const Base = chakra("button", {
         borderColor: "transparent",
         outline: "0",
 
-        //         _first: {
-        //             borderLeft: "1px solid {colors.grayc.12}",
-        //         },
-        //
-        //         _last: {
-        //             borderRight: "1px solid {colors.grayc.12}",
-        //         },
-
-        // _dark: {
-        //     _first: {
-        //         borderLeft: "1px solid {colors.grayc.15}",
-        //     },
-        //     _last: {
-        //         borderRight: "1px solid {colors.grayc.15}",
-        //     },
-        // },
-
-        transitionProperty: "background-color, border-color, color",
-        transitionDuration: "0.2s",
+        transition: baseTransition,
 
         _disabled: {
             layerStyle: "disabled",
@@ -231,19 +190,6 @@ const Base = chakra("button", {
             outline: "none",
         },
         "--tb-open-color": "{colors.info}",
-
-        // _after: {
-        //     content: '""',
-        //     display: "block",
-        //     position: "absolute",
-        //     backgroundColor: "var(--tb-indicator-color)/0",
-        //     top: "-5px",
-        //     left: 0,
-        //     right: 0,
-        //     bottom: "-5px",
-        //     // height: "150%",
-        //     transition: "all 0.2s ease",
-        // },
     },
 
     variants: {
@@ -252,21 +198,15 @@ const Base = chakra("button", {
                 color: "grayc.2",
                 _dark: {
                     color: "grayc.2",
+                    transition: `${baseTransition}, box-shadow 0.8s ease`,
                 },
-                // // borderColor: "grayc.8",
-                // borderTopColor: "highlight.1",
-                // borderBottomColor: "highlight.1",
-                // // transform: "translateY(-3px)"
-                // transform: "scale(1)"
             },
             false: {
                 color: "grayc.5",
                 _dark: {
                     color: "grayc.5",
+                    transition: `${baseTransition}, box-shadow 0.1s ease`,
                 },
-                // "& > *": {
-                //     transform: "scale(0.9)"
-                // }
             },
         },
         tbIndicator: {

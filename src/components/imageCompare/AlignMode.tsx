@@ -1,9 +1,13 @@
 import { Box } from "@chakra-ui/react"
+import { isTauri } from "@tauri-apps/api/core"
+import { LogicalPosition } from "@tauri-apps/api/dpi"
+import { getCurrentWindow } from "@tauri-apps/api/window"
 import { motion } from "motion/react"
 import {
     type CSSProperties,
     type PointerEvent,
     type RefObject,
+    useCallback,
     useEffect,
     useId,
     useLayoutEffect,
@@ -42,6 +46,7 @@ import { ImageCompareContext, type ImageCompareState } from "./state"
 interface Gesture {
     pointerId: number
     target: HTMLDivElement
+    cursorWindow?: ReturnType<typeof getCurrentWindow>
     handle?: AlignmentHandle
     startX: number
     startY: number
@@ -68,6 +73,7 @@ const RESIZE_HANDLES = [
     { handle: "w", left: -8, top: "50%", marginTop: -8, cursor: "ew-resize" },
 ] as const
 
+const DRAG_SENSITIVITY = 0.5
 const AXIS_DAMPING_RATIO = 0.25
 const PIN_COLOR = "#ffd740"
 
@@ -237,6 +243,7 @@ function View({ containerStyle }: ModeViewProps<never>) {
     const [state, snap] = ImageCompareContext.useContext()
     const { zoomStyle, refs } = useImageCompareHooks()
     const gesture = useRef<Gesture | null>(null)
+    const hiddenCursor = useRef<Gesture | null>(null)
     const outline = useRef<HTMLDivElement>(null)
     const imageBRef = useRef<HTMLImageElement>(null)
     const filterId = useId()
@@ -269,42 +276,58 @@ function View({ containerStyle }: ModeViewProps<never>) {
     const centerY = snap.contentOffset.top + snap.contentSize.height / 2
     const { a, rect, pixelsPerA } = getAlignmentScreenGeometry(snap, { x: 0, y: 0, scale: 1 })
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: end gestures when the active mode or image pair changes
-    useEffect(() => {
-        return () => {
-            const current = gesture.current
-            gesture.current = null
-            if (current?.target.hasPointerCapture(current.pointerId)) {
-                current.target.releasePointerCapture(current.pointerId)
-            }
+    const finishGesture = useCallback((position?: LogicalPosition) => {
+        const current = gesture.current
+        gesture.current = null
+        if (current?.target.hasPointerCapture(current.pointerId)) {
+            current.target.releasePointerCapture(current.pointerId)
         }
-    }, [
-        snap.mode,
-        snap.imageASrc,
-        snap.imageBSrc,
-        snap.viewportWidth,
-        snap.viewportHeight,
-        snap.alignPinEnabled,
-        snap.pinState,
-    ])
+
+        const showCursor = () => {
+            if (!hiddenCursor.current) return
+            hiddenCursor.current = null
+            delete document.documentElement.dataset.alignDragging
+        }
+        if (position && current?.cursorWindow && document.hasFocus()) {
+            void current.cursorWindow
+                .setCursorPosition(position)
+                .catch((error) => console.error("Failed to position the alignment cursor", error))
+                .finally(() => {
+                    if (hiddenCursor.current === current) showCursor()
+                })
+        } else {
+            showCursor()
+        }
+    }, [])
+    const cancelGesture = useCallback(() => finishGesture(), [finishGesture])
+
+    // biome-ignore lint/correctness/useExhaustiveDependencies: end gestures when alignment inputs change
+    useEffect(
+        () => cancelGesture,
+        [
+            cancelGesture,
+            snap.mode,
+            snap.imageASrc,
+            snap.imageBSrc,
+            snap.viewportWidth,
+            snap.viewportHeight,
+            snap.alignPinEnabled,
+            snap.pinState,
+        ],
+    )
 
     useEffect(() => {
         const viewport = refs.viewportRef.current
-        const endForViewportGesture = () => {
-            const current = gesture.current
-            gesture.current = null
-            if (current?.target.hasPointerCapture(current.pointerId)) {
-                current.target.releasePointerCapture(current.pointerId)
-            }
-        }
         // Alignment uses the viewport transform at the start of the drag.
-        viewport?.addEventListener("wheel", endForViewportGesture, { capture: true })
-        viewport?.addEventListener("gesturestart", endForViewportGesture, { capture: true })
+        viewport?.addEventListener("wheel", cancelGesture, { capture: true })
+        viewport?.addEventListener("gesturestart", cancelGesture, { capture: true })
+        window.addEventListener("blur", cancelGesture)
         return () => {
-            viewport?.removeEventListener("wheel", endForViewportGesture, { capture: true })
-            viewport?.removeEventListener("gesturestart", endForViewportGesture, { capture: true })
+            viewport?.removeEventListener("wheel", cancelGesture, { capture: true })
+            viewport?.removeEventListener("gesturestart", cancelGesture, { capture: true })
+            window.removeEventListener("blur", cancelGesture)
         }
-    }, [refs])
+    }, [refs, cancelGesture])
 
     const currentGeometry = () =>
         getAlignmentScreenGeometry(state, {
@@ -379,9 +402,11 @@ function View({ containerStyle }: ModeViewProps<never>) {
             }
         }
         target.setPointerCapture(event.pointerId)
-        gesture.current = {
+        const mouseDrag = event.pointerType === "mouse"
+        const current: Gesture = {
             pointerId: event.pointerId,
             target,
+            cursorWindow: mouseDrag && isTauri() ? getCurrentWindow() : undefined,
             handle,
             startX: event.clientX,
             startY: event.clientY,
@@ -392,27 +417,27 @@ function View({ containerStyle }: ModeViewProps<never>) {
             scaleY: state.imageBScaleY,
             pinned,
         }
+        gesture.current = current
+        if (mouseDrag) {
+            hiddenCursor.current = current
+            document.documentElement.dataset.alignDragging = ""
+        }
     }
     const moveGesture = (event: PointerEvent) => {
         const start = gesture.current
         if (!start || event.pointerId !== start.pointerId) return
+        event.stopPropagation()
         if (event.shiftKey) {
-            endGesture(event)
+            cancelGesture()
             return
         }
-        event.stopPropagation()
-        const dx = event.clientX - start.startX
-        const dy = event.clientY - start.startY
+        const dx = (event.clientX - start.startX) * DRAG_SENSITIVITY
+        const dy = (event.clientY - start.startY) * DRAG_SENSITIVITY
         if (start.pinned) {
-            const viewport = refs.viewportRef.current?.getBoundingClientRect()
-            if (!viewport) return
-            const geometry = currentGeometry()
             const { pin, grabbed, sensitivity } = start.pinned
-            const pointerX = (event.clientX - viewport.left - geometry.a.x) / geometry.pixelsPerA
-            const pointerY = (event.clientY - viewport.top - geometry.a.y) / geometry.pixelsPerA
             const next = alignAroundPin(state, pin, grabbed, {
-                ax: grabbed.ax + (pointerX - grabbed.ax) * sensitivity.x,
-                ay: grabbed.ay + (pointerY - grabbed.ay) * sensitivity.y,
+                ax: grabbed.ax + (dx / start.pixelsPerA) * sensitivity.x,
+                ay: grabbed.ay + (dy / start.pixelsPerA) * sensitivity.y,
             })
             if (
                 [
@@ -431,13 +456,34 @@ function View({ containerStyle }: ModeViewProps<never>) {
                 y: start.offset.y + dy / start.pixelsPerA,
             }
     }
+    const cursorPosition = (start: Gesture) => {
+        const { b, rect } = currentGeometry()
+        if (start.pinned) {
+            const viewport = refs.viewportRef.current?.getBoundingClientRect()
+            if (!viewport) return
+            const { bx, by } = start.pinned.grabbed
+            return new LogicalPosition(
+                viewport.left + b.x + (bx / state.imageBWidth) * b.width,
+                viewport.top + b.y + (by / state.imageBHeight) * b.height,
+            )
+        }
+
+        // Follow the handle after corner projection or viewport clamping, keeping the grab offset.
+        const { handle } = start
+        const x = handle?.endsWith("w") ? 0 : handle?.endsWith("e") ? 1 : 0.5
+        const y = handle?.startsWith("n") ? 0 : handle?.startsWith("s") ? 1 : 0.5
+        return new LogicalPosition(
+            start.startX + (rect.x - start.rect.x) + (rect.width - start.rect.width) * x,
+            start.startY + (rect.y - start.rect.y) + (rect.height - start.rect.height) * y,
+        )
+    }
     const endGesture = (event: PointerEvent) => {
         const start = gesture.current
         if (!start || event.pointerId !== start.pointerId) return
         event.stopPropagation()
-        gesture.current = null
-        if (start.target.hasPointerCapture(event.pointerId))
-            start.target.releasePointerCapture(event.pointerId)
+        finishGesture(
+            event.type === "pointerup" && start.cursorWindow ? cursorPosition(start) : undefined,
+        )
     }
     return (
         <Box
@@ -445,7 +491,6 @@ function View({ containerStyle }: ModeViewProps<never>) {
             inset={0}
             zIndex={1}
             pointerEvents="none"
-            // bgColor={showBothEdges ? "black" : undefined}
             isolation="isolate"
             display={snap.mode === "align" && ready ? "block" : "none"}
         >
@@ -480,6 +525,7 @@ function View({ containerStyle }: ModeViewProps<never>) {
                 ref={outline}
                 role="group"
                 aria-label="Image B alignment"
+                data-no-dragwin
                 style={{
                     position: "absolute",
                     left: getZoomedPosition(rect.x, centerX, "x"),
@@ -495,9 +541,7 @@ function View({ containerStyle }: ModeViewProps<never>) {
                 onPointerMove={moveGesture}
                 onPointerUp={endGesture}
                 onPointerCancel={endGesture}
-                onLostPointerCapture={() => {
-                    gesture.current = null
-                }}
+                onLostPointerCapture={endGesture}
             >
                 <img
                     ref={imageBRef}
@@ -554,6 +598,7 @@ function View({ containerStyle }: ModeViewProps<never>) {
                         <div
                             key={handle}
                             data-alignment-handle={handle}
+                            data-no-dragwin
                             aria-hidden="true"
                             style={{
                                 ...position,
@@ -573,6 +618,7 @@ function View({ containerStyle }: ModeViewProps<never>) {
                 <motion.button
                     type="button"
                     aria-label="Remove alignment pin"
+                    data-no-dragwin
                     title="Remove pin and choose a new anchor"
                     style={{
                         position: "absolute",
@@ -586,8 +632,6 @@ function View({ containerStyle }: ModeViewProps<never>) {
                         display: "grid",
                         placeItems: "center",
                         color: PIN_COLOR,
-                        // background: "#0009",
-                        // border: "1px solid currentColor",
                         borderRadius: "50%",
                         pointerEvents: "auto",
                         cursor: snap.shiftHeld ? "grab" : "pointer",
@@ -604,7 +648,6 @@ function View({ containerStyle }: ModeViewProps<never>) {
                         size={18}
                         fill={"#00000077"}
                         filter={"drop-shadow(0px 0px 3px #000000)"}
-                        // style={{ outline: "2px solid black", borderRadius: "50%" }}
                     />
                 </motion.button>
             )}

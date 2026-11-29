@@ -23,13 +23,7 @@ export const ToolbarSectionContext = buildStateContext(
 const ToolbarSectionBase = chakra("div", {
     base: {
         bgColor: "grayc.14",
-        // borderX: "1px solid {colors.grayc.12}",
         borderRadius: "none",
-        // borderBottomRadius: "none",
-        // borderBottom: "none",
-        // display: "grid",
-        // gridTemplateRows: "auto",
-        // gridAutoFlow: "column",
         position: "relative",
         display: "flex",
 
@@ -40,7 +34,6 @@ const ToolbarSectionBase = chakra("div", {
 
         _dark: {
             bgColor: "grayc.16",
-            // border: "1px solid {colors.grayc.12/50}",
         },
     },
 })
@@ -56,48 +49,10 @@ export function ToolbarSection<K = string>(props: ToolbarSectionProps<K>) {
 
     const [Provider, _] = ToolbarSectionContext.useCreateState(props)
 
-    // const hv = ToolbarSectionContext.useContextHooks()
-
-    //     useEffect(() => {
-    //         const unsub = subscribeKey(state, "activeItemId", (value) => {
-    //             console.log("hello")
-    //             if (state.mode === "select" && onSelectItem) {
-    //                 onSelectItem(value)
-    //             }
-    //         })
-    //
-    //         return unsub
-    //     }, [state, onSelectItem])
-
-    // const activeColumn = activeIndex === undefined ? undefined : activeIndex + 1
-    // const placement =
-    //     activeColumn === undefined
-    //         ? undefined
-    //         : { [`& > :nth-child(${activeColumn})`]: { gridColumn: activeColumn } }
-
     return (
         <Provider>
             <ToolbarSectionBase {...restProps} asChild>
-                <motion.div layout={"y"}>{children}</motion.div>
-                {/*{children}*/}
-                {/*{activeColumn !== undefined && (
-                    <MotionBox
-                        layout="position"
-                        transition={{ layout: { duration: 0.25, ease: "easeInOut" } }}
-                        aria-hidden="true"
-                        pointerEvents="none"
-                        position="absolute"
-                        gridRow="1 / 2"
-                        gridColumn={`${activeColumn} / span 1`}
-                        border="0px solid {colors.highlight.1}"
-                        borderTopWidth="3px"
-                        // borderBottomWidth="2px"
-                        inset="0px"
-                        backgroundColor="grayc.12/50"
-                        zIndex={-1}
-                        // marginY={"-3px"}
-                    />
-                )}*/}
+                <motion.div>{children}</motion.div>
             </ToolbarSectionBase>
         </Provider>
     )

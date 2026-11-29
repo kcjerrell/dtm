@@ -116,7 +116,6 @@ export class UIController extends DTPStateController<UIControllerState> {
 
     /** show/hide the settings panel. If no value is provided, the state will toggle */
     showSettings(show?: boolean) {
-        // this.state.isSettingsOpen = show ?? !this.state.isSettingsOpen
         if (show === undefined) show = this.state.dialog?.dialogType !== "settings"
         if (show) this.showDialog({ dialogType: "settings", props: {} })
         else this.hideDialog()

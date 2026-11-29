@@ -1,14 +1,22 @@
 // @vitest-environment jsdom
 
+import { LogicalPosition } from "@tauri-apps/api/dpi"
 import { motionValue } from "motion/react"
 import { Activity, act, type PropsWithChildren } from "react"
 import { createRoot } from "react-dom/client"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { useDragWindow } from "../../hooks/useDragWindow"
 import { useZoomable } from "../preview/useZoomable"
 import AlignMode from "./AlignMode"
 import type { AlignmentHandle } from "./alignmentGeometry"
 import { releaseRaster, renderRaster } from "./raster"
 import { ImageCompareContext, type ImageCompareState } from "./state"
+
+const setCursorPosition = vi.fn<(position: LogicalPosition) => Promise<void>>()
+const startDragging = vi.fn(async () => {})
+vi.mock("@tauri-apps/api/window", () => ({
+    getCurrentWindow: () => ({ setCursorPosition, startDragging, onMoved: async () => () => {} }),
+}))
 
 // Observe pan targets without waiting for spring animation frames.
 vi.mock("motion/react", async (importOriginal) => {
@@ -80,16 +88,30 @@ HTMLElement.prototype.releasePointerCapture = function () {
     captured.delete(this)
 }
 const cleanups: (() => void)[] = []
+beforeEach(() => {
+    setCursorPosition.mockReset().mockResolvedValue(undefined)
+    startDragging.mockClear()
+})
 afterEach(() => {
     for (const cleanup of cleanups.splice(0)) act(cleanup)
     vi.mocked(renderRaster).mockReset()
     vi.mocked(releaseRaster).mockReset()
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
 })
 
-async function setup(imageAWidth = 100, imageAHeight = 100, imageBWidth = 200, imageBHeight = 200) {
+const isCursorHidden = () => document.documentElement.hasAttribute("data-align-dragging")
+
+async function setup(
+    imageAWidth = 100,
+    imageAHeight = 100,
+    imageBWidth = 200,
+    imageBHeight = 200,
+    viewportTop = 30,
+) {
     let state = {} as ImageCompareState
     function Harness() {
+        useDragWindow()
         const [Provider, current, snap] = ImageCompareContext.useCreate()
         const pan = useZoomable(testHooks.refs.viewportRef, { allowShiftDrag: true })
         testHooks.zoomStyle = pan.style
@@ -113,7 +135,9 @@ async function setup(imageAWidth = 100, imageAHeight = 100, imageBWidth = 200, i
     Object.defineProperties(testHooks.refs.viewportRef.current, {
         clientWidth: { value: 500 },
         clientHeight: { value: 500 },
-        getBoundingClientRect: { value: () => ({ left: 20, top: 30, width: 500, height: 500 }) },
+        getBoundingClientRect: {
+            value: () => ({ left: 20, top: viewportTop, width: 500, height: 500 }),
+        },
     })
     await act(async () => {
         Object.assign(state, {
@@ -160,11 +184,14 @@ async function setup(imageAWidth = 100, imageAHeight = 100, imageBWidth = 200, i
             const event = new MouseEvent(type, {
                 bubbles: true,
                 clientX: x + 20,
-                clientY: y + 30,
+                clientY: y + viewportTop,
                 button,
                 shiftKey,
             })
-            Object.defineProperty(event, "pointerId", { value: 1 })
+            Object.defineProperties(event, {
+                pointerId: { value: 1 },
+                pointerType: { value: "mouse" },
+            })
             target.dispatchEvent(event)
         })
     }
@@ -440,9 +467,43 @@ describe("Align mode", () => {
         await pointer("pointerup", 200, 200)
         expect(state.imageBScaleX).toBe(1)
         expect(state.imageBScaleY).toBe(1)
-        expect(state.imageBOffset).toEqual({ x: 10, y: 10 })
+        expect(state.imageBOffset).toEqual({ x: 5, y: 5 })
         expect(testHooks.zoomStyle.x.get()).toBe(50)
         expect(testHooks.zoomStyle.y.get()).toBe(50)
+    })
+
+    it("resizes from the top handle inside the window drag region", async () => {
+        const { state, findHandle, pointer } = await setup(100, 100, 200, 200, 0)
+        const handle = findHandle("n")
+        await pointer("pointerdown", 250, 4, false, handle)
+        await pointer("pointermove", 250, 54)
+        await pointer("pointerup", 250, 54)
+        handle.click()
+
+        expect(state.imageBScaleY).toBeCloseTo(0.95)
+        expect(startDragging).not.toHaveBeenCalled()
+
+        // The resize exposes the viewport behind the handle's original position.
+        const viewport = testHooks.refs.viewportRef.current
+        await pointer("pointerdown", 250, 4, false, viewport)
+        await pointer("pointerup", 250, 4, false, viewport)
+        viewport.click()
+        expect(startDragging).toHaveBeenCalledOnce()
+    })
+
+    it("places and removes a pin inside the window drag region", async () => {
+        const { state, click, find, pointer } = await setup(100, 100, 200, 200, 0)
+        await click("Pin")
+        await pointer("pointerdown", 250, 10)
+        await pointer("pointerup", 250, 10)
+        expect(state.pinState).not.toBeNull()
+
+        const pin = find("Remove alignment pin")
+        await pointer("pointerdown", 250, 10, false, pin)
+        await pointer("pointerup", 250, 10, false, pin)
+        await click("Remove alignment pin")
+        expect(state.pinState).toBeNull()
+        expect(startDragging).not.toHaveBeenCalled()
     })
 
     it("pans with middle drag over the active alignment pin", async () => {
@@ -461,9 +522,9 @@ describe("Align mode", () => {
     })
 
     it.each([
-        ["e", 394, 250, -0.72, 0.4, 6, 0],
-        ["s", 250, 344, -0.6, 0.48, 0, 4],
-        ["se", 394, 344, -0.72, 0.48, 6, 4],
+        ["e", 394, 250, -0.66, 0.4, 3, 0],
+        ["s", 250, 344, -0.6, 0.44, 0, 2],
+        ["se", 394, 344, -0.66, 0.44, 3, 2],
     ] as const)(
         "resizes a reflected image from the %s handle",
         async (handle, x, y, scaleX, scaleY, offsetX, offsetY) => {
@@ -576,8 +637,8 @@ describe("Align mode", () => {
         await pointer("pointerdown", 300, 350)
         await pointer("pointermove", 400, 450)
         await pointer("pointerup", 400, 450)
-        expect(state.imageBScaleX).toBeCloseTo(1.5)
-        expect(state.imageBScaleY).toBeCloseTo(1.5)
+        expect(state.imageBScaleX).toBeCloseTo(1.25)
+        expect(state.imageBScaleY).toBeCloseTo(1.25)
         expect(state.pinState).toBe(pin)
     })
 
@@ -595,47 +656,137 @@ describe("Align mode", () => {
     })
 
     it.each([
+        { mode: "move", start: [150, 150], end: [200, 200], position: [195, 205] },
+        { mode: "resize", start: [500, 500], end: [450, 500], position: [507.5, 517.5] },
+        { mode: "pin", start: [125, 350], end: [225, 400], position: [170, 405] },
+    ])("restores the cursor at the adjusted $mode position", async (test) => {
+        vi.stubGlobal("isTauri", true)
+        vi.spyOn(document, "hasFocus").mockReturnValue(true)
+        const { click, find, findHandle, pointer } = await setup()
+        if (test.mode === "pin") {
+            await click("Pin")
+            await pointer("pointerdown", 100, 150)
+            expect(isCursorHidden()).toBe(false)
+        }
+        const target = test.mode === "resize" ? findHandle("se") : find("Image B alignment")
+        const hoverCursor = test.mode === "resize" ? "nwse-resize" : "move"
+        expect(target.style.cursor).toBe(hoverCursor)
+        await pointer("pointerdown", test.start[0], test.start[1], false, target)
+        expect(isCursorHidden()).toBe(true)
+        await pointer("pointermove", test.end[0], test.end[1])
+        expect(setCursorPosition).not.toHaveBeenCalled()
+        await pointer("pointerup", test.end[0], test.end[1])
+
+        expect(setCursorPosition).toHaveBeenCalledExactlyOnceWith(
+            new LogicalPosition(test.position[0], test.position[1]),
+        )
+        expect(isCursorHidden()).toBe(false)
+        expect(target.style.cursor).toBe(hoverCursor)
+    })
+
+    it.each(["pointercancel", "lostpointercapture", "blur", "mode change"])(
+        "restores cursor visibility without moving it on %s",
+        async (cancel) => {
+            vi.stubGlobal("isTauri", true)
+            const { state, pointer } = await setup()
+            await pointer("pointerdown", 150, 150)
+            expect(isCursorHidden()).toBe(true)
+            await pointer("pointermove", 200, 200)
+            if (cancel === "blur") {
+                await act(async () => window.dispatchEvent(new Event("blur")))
+            } else if (cancel === "mode change") {
+                await act(async () => {
+                    state.mode = "slider"
+                })
+            } else {
+                await pointer(cancel, 200, 200)
+            }
+            expect(isCursorHidden()).toBe(false)
+            expect(setCursorPosition).not.toHaveBeenCalled()
+        },
+    )
+
+    it("keeps the cursor hidden while positioning and restores it even if positioning fails", async () => {
+        vi.stubGlobal("isTauri", true)
+        vi.spyOn(document, "hasFocus").mockReturnValue(true)
+        const log = vi.spyOn(console, "error").mockImplementation(() => {})
+        const positioning = Promise.withResolvers<void>()
+        setCursorPosition.mockReturnValueOnce(positioning.promise)
+        const { pointer } = await setup()
+        await pointer("pointerdown", 150, 150)
+        await pointer("pointermove", 200, 200)
+        await pointer("pointerup", 200, 200)
+        expect(setCursorPosition).toHaveBeenCalledOnce()
+        expect(isCursorHidden()).toBe(true)
+
+        const error = new Error("Could not move cursor")
+        await act(async () => positioning.reject(error))
+        expect(isCursorHidden()).toBe(false)
+        expect(log).toHaveBeenCalledWith("Failed to position the alignment cursor", error)
+    })
+
+    it("keeps the cursor hidden when a previous drag finishes positioning during a new drag", async () => {
+        vi.stubGlobal("isTauri", true)
+        vi.spyOn(document, "hasFocus").mockReturnValue(true)
+        const positioning = Promise.withResolvers<void>()
+        setCursorPosition.mockReturnValueOnce(positioning.promise)
+        const { pointer } = await setup()
+        await pointer("pointerdown", 150, 150)
+        await pointer("pointermove", 200, 200)
+        await pointer("pointerup", 200, 200)
+        await pointer("pointerdown", 200, 200)
+
+        await act(async () => positioning.resolve())
+        expect(isCursorHidden()).toBe(true)
+
+        await pointer("pointermove", 250, 250)
+        await pointer("pointerup", 250, 250)
+        expect(setCursorPosition).toHaveBeenLastCalledWith(new LogicalPosition(245, 255))
+        expect(isCursorHidden()).toBe(false)
+    })
+
+    it.each([
         {
             description: "keeps Y fixed for a horizontal grab",
             start: [300, 150],
             end: [400, 50],
-            scale: [1.5, 1],
-            offset: [30, -5],
+            scale: [1.25, 1],
+            offset: [20, -5],
         },
         {
             description: "keeps X fixed for a vertical grab",
             start: [100, 350],
             end: [200, 450],
-            scale: [1, 1.5],
-            offset: [10, 2.5],
+            scale: [1, 1.25],
+            offset: [10, -1.25],
         },
         {
-            description: "uses half the X movement at a 12.5% starting ratio",
+            description: "damps X to a quarter of the pointer delta at a 12.5% starting ratio",
             start: [125, 350],
             end: [225, 400],
-            scale: [3, 1.25],
-            offset: [90, -1.25],
+            scale: [2, 1.125],
+            offset: [50, -3.125],
         },
         {
-            description: "uses half the Y movement at a 12.5% starting ratio",
+            description: "damps Y to a quarter of the pointer delta at a 12.5% starting ratio",
             start: [300, 125],
             end: [350, 25],
-            scale: [1.25, 3],
-            offset: [20, 25],
+            scale: [1.125, 2],
+            offset: [15, 10],
         },
         {
-            description: "follows both pointer coordinates at the 25% threshold",
+            description: "uses half the pointer delta on both axes at the 25% threshold",
             start: [150, 350],
             end: [175, 450],
-            scale: [1.5, 1.5],
-            offset: [30, 2.5],
+            scale: [1.25, 1.25],
+            offset: [20, -1.25],
         },
         {
-            description: "follows both pointer coordinates above the 25% threshold",
+            description: "uses half the pointer delta on both axes above the 25% threshold",
             start: [160, 350],
             end: [190, 400],
-            scale: [1.5, 1.25],
-            offset: [30, -1.25],
+            scale: [1.25, 1.125],
+            offset: [20, -3.125],
         },
     ])("$description", async (test) => {
         const { state, click, pointer } = await setup()
@@ -659,11 +810,11 @@ describe("Align mode", () => {
         await click("Pin")
         await pointer("pointerdown", 100, 150)
         await pointer("pointerdown", 300, 350)
-        await pointer("pointermove", 100, 250)
+        await pointer("pointermove", -100, 150)
         expect(state.imageBScaleX).toBe(0)
         expect(state.imageBScaleY).toBe(0.5)
-        await pointer("pointermove", 0, 50)
-        await pointer("pointerup", 0, 50)
+        await pointer("pointermove", -300, -250)
+        await pointer("pointerup", -300, -250)
         expect(state.imageBScaleX).toBe(-0.5)
         expect(state.imageBScaleY).toBe(-0.5)
         expect(state.pinState).toEqual({ ax: 20, ay: 30, bx: 40, by: 60 })
@@ -689,7 +840,7 @@ describe("Align mode", () => {
         await pointer("pointerdown", 300, 350)
         await pointer("pointermove", 350, 375)
         await pointer("pointerup", 350, 375)
-        expect(state.imageBOffset).toEqual({ x: 10, y: 5 })
+        expect(state.imageBOffset).toEqual({ x: 5, y: 2.5 })
         expect(testHooks.zoomStyle.x.get()).toBe(0)
         expect(testHooks.zoomStyle.y.get()).toBe(0)
     })

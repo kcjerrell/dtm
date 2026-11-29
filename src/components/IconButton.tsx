@@ -25,10 +25,8 @@ const Base = chakra("button", {
         borderWidth: "1px",
         borderColor: "transparent",
         overflow: "visible",
-        // cursor: "button",
         flexShrink: "0",
         outline: "0",
-        // lineHeight: "1.2",
         isolation: "isolate",
         fontWeight: "medium",
         transitionProperty: "common",
@@ -77,9 +75,6 @@ const Base = chakra("button", {
                 color: "fg.1",
                 paddingBlock: 0.5,
                 height: "unset",
-                // paddingInline: 1,
-                // border: "1px solid",
-                // borderColor: "transparent",
                 borderRadius: "md",
                 margin: 0,
                 marginInline: "-0.5px",
@@ -147,18 +142,6 @@ const Base = chakra("button", {
                     color: "fg.1",
                 },
                 transition: "all 0.2s ease",
-                // _after: {
-                //     content: '""',
-                //     position: "absolute",
-                //     border: "0px solid var(--tb-open-color)",
-                //     borderTopWidth: "3px",
-                //     // borderBottomWidth: "2px",
-                //     inset: "-1px",
-                //     opacity: 0,
-                //     transition: "opacity 1000ms ease",
-                //     // transition: "none",
-                //     zIndex: 0
-                // },
                 "& > *": {
                     zIndex: 1,
                 },
@@ -175,16 +158,11 @@ const Base = chakra("button", {
                 opacity: 0.7,
                 _hover: {
                     color: "fg.1",
-                    // borderColor: "grayc.13",
                 },
             },
         },
         tbOpen: {
-            true: {
-                // _after: {
-                //     opacity: 1,
-                // },
-            },
+            true: {},
             false: {},
         },
         tone: {
@@ -203,11 +181,7 @@ const Base = chakra("button", {
                 "--hover-border": "{colors.success.1}",
                 "--hover-shadow": "0px 1px 5px -3px #00000055",
             },
-            none: {
-                // "--hover-bg": "{colors.bg.0/50}",
-                // "--hover-shadow": "0px 0px 4px -2px #00000088",
-                // "--hover-border": "transparent",
-            },
+            none: {},
             selected: {
                 color: "white",
                 fontWeight: "600",
@@ -241,7 +215,6 @@ const Base = chakra("button", {
                 _hover: {
                     color: "fg.1",
                 },
-                // boxShadow: "0px 0px 5px 0px #c958286d inset"
             },
             false: {
                 color: "fg.3/70",

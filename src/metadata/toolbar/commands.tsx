@@ -80,7 +80,6 @@ export function useMediaItemCommands() {
                             !snap.items.every((im) => typeof im.pin === "number")
                         )
                     },
-                    // toolbarEnableMode: "hide",
                     icon: FiXCircle,
                 },
                 {

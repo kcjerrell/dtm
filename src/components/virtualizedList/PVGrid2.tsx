@@ -41,7 +41,6 @@ type StateProxy = {
     minThreshold: number
     maxThreshold: number
     firstRow: number
-    // lastRow: number
     visibleHeight: number
     columns: number
     rowHeight: number
@@ -274,7 +273,6 @@ function measure(grid: HTMLDivElement, maxItemSize: number) {
     if (!grid || grid.children.length === 0) return { columns: 1, rowHeight: 1 }
 
     const columns = Math.ceil(grid.offsetWidth / maxItemSize)
-    // const columns = Math.ceil(maxItemSize)
     const itemSize = grid.offsetWidth / columns
 
     return {

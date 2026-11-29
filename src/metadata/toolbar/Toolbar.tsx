@@ -18,24 +18,6 @@ function Toolbar(props: ChakraProps) {
 
     const messageChannel = useMessages("toolbar")
 
-    // used when rendering command items
-    // let changedCount = 0
-    // const prevState = useRef<string[]>(toolbarCommands.map((item) => "hide"))
-
-    // const buttons = toolbarCommands.map((item) => {
-    //     if (item.separator) return null
-    //     const isVisible = item.check?.(snap) ?? true
-    //     const state = isVisible ? "show" : "hide"
-    //     // const isChanged = prevState.current[i] !== state
-    //     // prevState.current[i] = state
-    //     // const order = isChanged ? changedCount++ : undefined
-
-    //     let key = item.id
-    //     if (item.slotId && isVisible) key = item.slotId
-
-    //     return <ToolbarItem key={key} command={item} state={state} />
-    // })
-
     return (
         <ContentHeaderContainer data-tauri-drag-region {...restProps}>
             <ToolbarContainer role="toolbar" aria-label="Metadata viewer actions">

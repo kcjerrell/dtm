@@ -28,7 +28,6 @@ function clearAllSelected<T extends Selectable>(state: SelectableContextType<T>)
 
 function selectItem<T extends Selectable>(
     state: SelectableContextType<T>,
-    // key: string | number,
     item: T,
     modifier?: "shift" | "cmd" | "context" | null,
     value?: boolean,

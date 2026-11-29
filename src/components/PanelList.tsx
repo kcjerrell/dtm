@@ -19,7 +19,7 @@ interface PanelListComponentProps<T, C = undefined> extends ChakraProps {
     onSelectionChanged?: (selected: T[]) => void
     clearSelection?: unknown
     selectionMode?: "multipleModifier" | "multipleToggle" | "single" | "singleRequired"
-    variant?: "flat" | "inset"
+    variant?: "flat" | "inset" | "grid"
     scrollContainerProps?: ChakraProps
 }
 
@@ -86,9 +86,11 @@ function PanelList<T extends Selectable, C = undefined>(props: PanelListComponen
                     ref={wrapperRef}
                     {...scrollContainerProps}
                 >
-                    <PanelListScrollContent variant={variant} ref={contentRef} asChild>
-                        <SelectableGroup>{children}</SelectableGroup>
-                    </PanelListScrollContent>
+                    <SelectableGroup>
+                        <PanelListScrollContent variant={variant} ref={contentRef}>
+                            {children}
+                        </PanelListScrollContent>
+                    </SelectableGroup>
                 </PaneListScrollContainer>
 
                 <HStack justifyContent={"flex-end"} marginTop={"auto"} bottom={0}>

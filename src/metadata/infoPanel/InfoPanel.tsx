@@ -127,9 +127,6 @@ function InfoPanel(props: InfoPanelProps) {
                         />
                     )}
                 </TabContent>
-                {/* <TabContent value="gen" updateScroll={updateScroll} scrollPos={scrollPos}>
-					{Array.from({ length: 100 }, (_, i) => `${i} gen`).join("\n")}
-				</TabContent> */}
             </Tabs.Root>
         </InfoPaneContainer>
     )

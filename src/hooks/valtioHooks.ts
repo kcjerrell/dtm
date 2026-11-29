@@ -92,7 +92,6 @@ export function debounceWatch<T extends object>(
             waiting++
             await new Promise((resolve) => setTimeout(resolve, delay))
             waiting--
-            console.log("debounceSubscribe", waiting)
             if (waiting === 0) callback()
         },
         true,

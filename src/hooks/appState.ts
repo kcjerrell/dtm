@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
 import { store } from "@tauri-store/valtio"
-// import { check } from "@/mocks/tauri-updater"
 import type { SidebarVariant } from "@/components/sidebar/Sidebar"
 import Lifecycle from "@/lifecycle"
 import { getInstallId } from "@/state/settings"
@@ -10,7 +9,6 @@ import { isMacOS } from "@/utils/platform"
 type Update = Awaited<ReturnType<typeof import("@tauri-apps/plugin-updater")["check"]>>
 
 type AppStateType = {
-    // update: Awaited<ReturnType<typeof check>>
     updateSize: number
     updateProgress: number
     updateStatus:

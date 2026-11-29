@@ -34,15 +34,6 @@ export type ImageAndData = {
 }
 
 export async function getLocalImage(path: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
-    // console.log(path)
-    // console.log(await exists(path))
-    // try {
-    // 	if (!(await exists(path))) return
-    // 	const data = await readFile(path)
-    // 	return data
-    // } catch {
-    // 	return undefined
-    // }
     const response = await fetch(convertFileSrc(path), { cache: "no-store" })
     if (!response.ok) throw new Error(`Could not read image at ${path} (HTTP ${response.status})`)
     return new Uint8Array(await response.arrayBuffer())

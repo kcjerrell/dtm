@@ -134,7 +134,6 @@ const HistoryItemBase = chakra(
             zIndex: 0,
             transform: "scale(1) translateY(5px)",
             transition: "all 0.2s linear, border-radius 0.1s ease, z-index 0s",
-            // clipPath: "rect(0% 100% 100% 0%)",
             _hover: {
                 borderRadius: "10% 10% 0 0",
                 zIndex: 2,

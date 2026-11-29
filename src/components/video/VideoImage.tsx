@@ -110,7 +110,7 @@ export function VideoImage(props: VideoImageProps) {
 }
 
 function drawImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement) {
-    const width = ctx.canvas.width // * window.devicePixelRatio
-    const height = ctx.canvas.height // * window.devicePixelRatio
+    const width = ctx.canvas.width
+    const height = ctx.canvas.height
     ctx.drawImage(img, 0, 0, width, height)
 }

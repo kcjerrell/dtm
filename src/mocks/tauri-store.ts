@@ -6,11 +6,10 @@ import { proxy } from "valtio"
  * The generic type `T` represents the shape of the store's state.
  */
 export function store<T extends object>(
-    name: string,
+    _name: string,
     initialState: T,
     _options?: unknown,
 ): { state: T; start: () => Promise<void>; stop: () => Promise<void> } {
-    console.log(`[Mock] Creating store: ${name}`)
     return {
         state: proxy(initialState) as T,
         start: async () => {},

@@ -7,7 +7,6 @@ function Mini() {
 }
 
 export default Mini
-console.log("mini is here")
 await TrayIcon.new({
     id: "main",
     icon: "./icons/128x128.png",

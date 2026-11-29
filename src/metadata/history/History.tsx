@@ -105,7 +105,6 @@ const HistoryContainer = chakra(
     {
         base: {
             position: "relative",
-            // marginBottom: "-4px",
             flex: "0 0 auto",
             transition: "transform 0.1s ease-in-out",
             marginTop: "-1.5rem",

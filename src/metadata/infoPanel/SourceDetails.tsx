@@ -24,27 +24,6 @@ function SourceDetails(props: { imageSource: MediaItemSource }) {
                 data={imageSource.type}
                 wordBreak={"break-word"}
             />
-            {/* <HStack gap={0}>
-				<Tooltip tip={"Save a copy"}>
-					<IconButton size={"sm"} color={"fg.3"} variant={"ghost"}>
-						<FiSave />
-					</IconButton>
-				</Tooltip>
-				{imageSource.file && (
-					<Tooltip tip={"Show in finder"}>
-						<IconButton size={"sm"} color={"fg.3"} variant={"ghost"}>
-							<FiFolder />
-						</IconButton>
-					</Tooltip>
-				)}
-				{imageSource.url && (
-					<Tooltip tip={"Open in browser"}>
-						<IconButton size={"sm"} color={"fg.3"} variant={"ghost"}>
-							<TbBrowser />
-						</IconButton>
-					</Tooltip>
-				)}
-			</HStack> */}
             {(imageSource.file || imageSource.url || imageSource.projectFile) && (
                 <DataItem
                     gridColumn={"1 / span 2"}

@@ -5,13 +5,12 @@ import {
     Grid,
     HStack,
     Input,
-    Spacer,
     Spinner,
     Text,
     VStack,
 } from "@chakra-ui/react"
 import { path } from "@tauri-apps/api"
-import { useCallback, useEffect } from "react"
+import { type ComponentProps, useCallback, useEffect } from "react"
 import { FiX } from "react-icons/fi"
 import type { Snapshot } from "valtio"
 import { proxyMap } from "valtio/utils"
@@ -112,17 +111,19 @@ function DtArchiveDialog(props: DialogProps<ProjectExportDialogState>) {
 
     const { state, snap } = useProxyRef(
         () => {
-            const ps = projectIds.map(
-                (id, index) =>
-                    makeSelectable(
-                        {
-                            id,
-                            project: projects.getProject(id),
-                        },
-                        index === 0,
-                    ) as ProjectItemState,
-            )
-            const queue = [...projectIds.toReversed()]
+            const ps = projectIds
+                .map(
+                    (id, index) =>
+                        makeSelectable(
+                            {
+                                id,
+                                project: projects.getProject(id),
+                            },
+                            index === 0,
+                        ) as ProjectItemState,
+                )
+                .sort((a, b) => a.project.name.localeCompare(b.project.name))
+            const queue = ps.map((p) => p.id).toReversed()
             const preview = proxyMap<number, ProjectPlanState>(
                 projectIds.map((p) => [p, { status: "queued" }]),
             )
@@ -148,6 +149,8 @@ function DtArchiveDialog(props: DialogProps<ProjectExportDialogState>) {
             load: async (state) => startLoader(state),
         },
     )
+
+    const totalSize = snap.projects.reduce((acc, curr) => acc + (curr.project?.filesize || 0), 0)
 
     const totalEstimate = [...snap.preview.values()].reduce(
         (acc, curr) => acc + (curr.preview?.estimate || 0),
@@ -226,6 +229,7 @@ function DtArchiveDialog(props: DialogProps<ProjectExportDialogState>) {
             gap={2}
             gridTemplateColumns={"1fr 1fr 16rem"}
             gridTemplateRows={"min-content 1fr min-content"}
+            fontSize={"sm"}
             {...restProps}
         >
             <HStack justifyContent={"space-between"} gridColumn={"1 / span 3"}>
@@ -245,11 +249,15 @@ function DtArchiveDialog(props: DialogProps<ProjectExportDialogState>) {
 
             <PanelSection variant={"dialog"} gridTemplateColumns={"1fr"}>
                 <PanelList
+                    variant={"grid"}
                     onSelectionChanged={(p) => (state.selectedProject = p[0] ?? null)}
                     selectionMode={"singleRequired"}
                     itemsState={state.projects}
                     keyFn={(p) => p.id}
-                    variant={"flat"}
+                    scrollContainerProps={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr minmax(3rem, auto) auto minmax(4rem, auto)",
+                    }}
                 >
                     {snap.projects.map((p) => (
                         <ProjectItem key={p.id} projectState={p} plan={snap.preview?.get(p.id)} />
@@ -295,7 +303,7 @@ function DtArchiveDialog(props: DialogProps<ProjectExportDialogState>) {
                         )}
                     </Field.Root>
 
-                    <VStack alignItems="stretch" gap={1}>
+                    <VStack alignItems="stretch" gap={2}>
                         <PanelSectionHeader>Output format</PanelSectionHeader>
                         <HStack gap={0} padding={0} borderRadius="lg" layerStyle={"borderA"}>
                             <PanelButton
@@ -401,18 +409,31 @@ function DtArchiveDialog(props: DialogProps<ProjectExportDialogState>) {
             </PanelSection>
 
             <HStack gridColumn={"1 / span 3"} justifyContent="space-between" gap={2} marginTop={2}>
-                <VStack alignItems="start" gap={0}>
+                <HStack alignItems="center" justifyContent={"end"} gap={2}>
+                    <Text color="fg.1">Total project size:</Text>
+                    <Text fontSize={"lg"}>
+                        <FormatByte value={totalSize} />
+                    </Text>
                     {snap.preview && (
-                        <Text color="fg.1">
-                            Estimated archive size: <FormatByte value={totalEstimate} />
-                        </Text>
+                        <>
+                            <Text color="fg.1" ml={2}>
+                                Estimated archive size:
+                            </Text>
+                            {snap.isPlanning ? (
+                                <Spinner size="sm" />
+                            ) : (
+                                <Text fontSize={"lg"}>
+                                    <FormatByte value={totalEstimate} />
+                                </Text>
+                            )}
+                        </>
                     )}
                     {snap.archiveError && (
                         <Text color="red.solid" fontSize="sm">
                             {snap.archiveError}
                         </Text>
                     )}
-                </VStack>
+                </HStack>
                 <PanelButton
                     aria-label={"Create DTArchive"}
                     onClick={createArchives}
@@ -502,7 +523,7 @@ function ArchivePlanDetails({ preview }: { preview?: Snapshot<DtArchivePreview> 
                     <Text color="fg.1" fontWeight="medium">
                         Tensor resources
                     </Text>
-                    <DetailsGrid>
+                    <DetailsGrid gridTemplateRows="repeat(8, 1fr)">
                         {tensorEntries.map(([key, value]) => (
                             <Detail key={key} label={tensorLabels[key]} value={value} />
                         ))}
@@ -517,9 +538,10 @@ function ArchivePlanDetails({ preview }: { preview?: Snapshot<DtArchivePreview> 
     )
 }
 
-function DetailsGrid({ children }: React.PropsWithChildren) {
+function DetailsGrid(props: ChakraProps) {
+    const { children, ...restProps } = props
     return (
-        <Grid gridTemplateColumns="minmax(0, 1fr) auto" gapX={4} gapY={1}>
+        <Grid gridTemplateColumns="minmax(0, 1fr) auto" gapX={4} gapY={1} {...restProps}>
             {children}
         </Grid>
     )
@@ -548,22 +570,64 @@ function ProjectItem(props: ProjectItemProps) {
     const { projectState, plan } = props
     const { handlers, isSelected } = useSelectable(projectState)
 
+    const projectBytes = projectState.project.filesize
+    const archiveBytes = plan?.preview?.estimate
+
+    const [pSize, pSizeUnit] = formatBytes(projectBytes, { unitDisplay: "short" })
+    const [aSize, aSizeUnit] = formatBytes(archiveBytes, { unitDisplay: "short" })
+
     return (
-        <PanelListItem selectable selected={isSelected} display={"flex"} {...handlers}>
-            <span>{projectState.project?.name.replace(/\.sqlite3$/, "")}</span>
-            <Spacer />
-            {projectState.project?.filesize && (
-                <FormatByte unitDisplay="short" value={projectState.project.filesize} />
+        <PanelListItem
+            selectable
+            selected={isSelected}
+            display={"grid"}
+            contain={"none"}
+            gridTemplateColumns={"subgrid"}
+            gridTemplateRows={"auto"}
+            gridColumn={"1 / 5"}
+            alignItems={"center"}
+            justifyContent={"center"}
+            {...handlers}
+        >
+            <Text gridColumn={1}>{projectState.project?.name.replace(/\.sqlite3$/, "")}</Text>
+            {pSize && pSizeUnit && (
+                <Text gridColumn={2}>
+                    {pSize}
+                    {pSizeUnit.toLocaleLowerCase()}
+                </Text>
             )}
-            {plan?.status === "loading" && <Spinner />}
-            {plan?.status === "ready" && plan.preview?.estimate && (
-                <>
-                    <span>→</span>
-                    <FormatByte unitDisplay="short" value={plan.preview.estimate} />
-                </>
-            )}
+            <Text gridColumn={3} mx={1} justifySelf="center">
+                →
+            </Text>
+            <Text gridColumn={4}>
+                {plan?.status === "loading" ? (
+                    <Spinner gridColumn={4} size="xs" />
+                ) : plan?.status === "ready" && aSize && aSizeUnit ? (
+                    <>
+                        {aSize}
+                        {aSizeUnit.toLocaleLowerCase()}
+                    </>
+                ) : (
+                    <Text gridColumn={4}>...</Text>
+                )}
+            </Text>
         </PanelListItem>
     )
 }
 
 export default DtArchiveDialog
+
+function formatBytes(
+    bytes?: number | null,
+    opts?: Omit<ComponentProps<typeof FormatByte>, "value">,
+) {
+    if (bytes) {
+        const text = FormatByte({ value: bytes, ...opts }).props.children
+
+        if (typeof text === "string" && text.includes(" ")) {
+            const [value, unit] = text.split(" ")
+            return [value.includes(".") ? parseFloat(value) : parseInt(value, 10), unit] as const
+        }
+    }
+    return [0, "bytes"] as const
+}

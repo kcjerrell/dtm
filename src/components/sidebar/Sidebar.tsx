@@ -172,7 +172,6 @@ const ButtonBase = chakra("button", {
             updating: true,
             popout: true,
             css: {
-                // transform: "translateX(50px) !important",
                 bgColor: "inherit",
                 boxShadow: "pane1",
                 "&>*": {

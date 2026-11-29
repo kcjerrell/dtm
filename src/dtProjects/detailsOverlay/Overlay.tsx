@@ -67,9 +67,6 @@ function Overlay(props: DetailsOverlayProps) {
                 }}
                 expandImage={snap.minimizeContent}
                 hidden={!isVisible}
-                // data-state={isVisible ? "open" : "closed"}
-                // animationDuration={"moderate"}
-                // animationStyle={{ _open: "scale-fade-in", _closed: "scale-fade-out" }}
                 {...rest}
             >
                 {isVisible && <Hotkey scope="details-overlay" handlers={hotkeys} />}
@@ -96,7 +93,6 @@ function Overlay(props: DetailsOverlayProps) {
                         height={"100%"}
                         gridArea={"image"}
                         zIndex={0}
-                        // id={`${item.project_id}_${item.node_id}_${subItem.tensorId}`}
                     />
                 )}
                 {item?.is_ready && (
@@ -125,7 +121,6 @@ function Overlay(props: DetailsOverlayProps) {
                 <DetailsContent
                     data-solid
                     gridArea={"content"}
-                    // height={snap.minimizeContent ? "4rem" : "10rem"}
                     maxHeight={"full"}
                     zIndex={2}
                     item={item}

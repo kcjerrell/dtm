@@ -53,8 +53,6 @@ function Item(props: { row?: number; col: number; flagName: string }) {
                 gridRow={row}
                 onClick={() => {
                     setFlag(!flag)
-                    // const source = state.items.find((it) => it.id === item.id)
-                    // source.collection[cid].pin += 1
                 }}
             >
                 Click

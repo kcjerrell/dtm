@@ -19,6 +19,7 @@
     "core:window:allow-show",
     "core:window:allow-start-dragging",
     "core:window:allow-set-shadow",
+    "core:window:allow-set-cursor-position",
     "fs:create-app-specific-dirs",
     "fs:read-app-specific-dirs-recursive",
     "fs:allow-appdata-write-recursive",

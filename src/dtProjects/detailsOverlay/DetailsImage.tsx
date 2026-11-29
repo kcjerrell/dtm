@@ -63,7 +63,6 @@ function DetailsImage(props: DetailsImageProps) {
                 transition={{ duration: imgTransition.duration / 2, ease: "linear" }}
             >
                 <DetailsImageContent
-                    // display="none"
                     data-solid="true"
                     width={naturalSize.width}
                     height={naturalSize.height}
@@ -98,7 +97,6 @@ function DetailsImage(props: DetailsImageProps) {
                     transition={{ duration: imgTransition.duration / 2, ease: "linear" }}
                 >
                     <DetailsImageContent
-                        // border={"3px solid red"}
                         className={"check-bg"}
                         pointerEvents={"none"}
                         width={naturalSize.width}

@@ -13,7 +13,6 @@ for (let i = 0; i < 12; i++) {
 }
 
 export function addItem() {
-    console.log("add item")
     const item = randItem()
     store.items.push(item)
 }
@@ -32,16 +31,12 @@ export function addItem() {
 
         I think the returned item should be a class (state controller)
 */
-// export function useCollection(cid: "ic"): { id: "ic"; items: IcItem[] }
-// export function useCollection(cid: "md"): { id: "md"; items: MdItem[] }
 export function useCollection(cid: "ic" | "md") {
     const Item = useMemo(() => {
-        console.log("getItemFactory", cid)
         return getItemFactory(cid)
     }, [cid])
 
     const getItems = useCallback(() => {
-        console.log("getItems", cid)
         return store.items
             .filter((item) => cid in item.$collection)
             .map((item) => new Item(item)) as unknown as MdItem[] | IcItem[]
@@ -53,16 +48,13 @@ export function useCollection(cid: "ic" | "md") {
     }))
 
     useEffect(() => {
-        console.log("subscribing", cid)
         const unsub = subscribeKey(store.items, "length", () => {
-            console.log("length sub callback", cid)
             collectionState.items = getItems()
         })
         return () => {
-            console.log("unsubscribing", cid)
             unsub()
         }
-    }, [collectionState, getItems, cid])
+    }, [collectionState, getItems])
 
     return collectionState
 }
@@ -85,7 +77,6 @@ function getItemFactory(cid: "ic" | "md") {
     }
     // this would use the default value keys
     for (const key of COLL_PROPS[cid]) {
-        console.log("adding", key, "to", cid)
         Object.defineProperty(Item.prototype, key, {
             enumerable: true,
             configurable: false,

@@ -34,7 +34,6 @@ export function useRootElement(rootElement: RootElement) {
     }
 
     const element = getElement(rootElement, currentView)
-    // if (!element) throw new Error(`Element ${rootElementIds[rootElement]} not found`)
     return element
 }
 

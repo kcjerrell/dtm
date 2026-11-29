@@ -111,7 +111,6 @@ function VideoExportDialog(props: DialogProps<VideoExportDialogState>) {
                 width,
                 height,
                 fps,
-                // outFps: 60,
                 useTensor: frameSource === "tensor",
                 outputFile: savePath,
                 imageId: image.id,
@@ -147,16 +146,7 @@ function VideoExportDialog(props: DialogProps<VideoExportDialogState>) {
             </HStack>
 
             <PanelSection variant={"dialog"} asChild>
-                <Grid
-                    display={"grid"}
-                    gridTemplateColumns={"1fr 1fr"}
-                    // bgColor={"grayc.15"}
-                    // _dark={{ bgColor: "grayc.13" }}
-                    paddingX={4}
-                    paddingY={2}
-                    // borderRadius={"lg"}
-                    // variant={"inset"}
-                >
+                <Grid display={"grid"} gridTemplateColumns={"1fr 1fr"} paddingX={4} paddingY={2}>
                     <VStack alignItems="stretch" gap={1} paddingRight={4}>
                         <PanelSectionHeader padding={0}>Size</PanelSectionHeader>
                         <VStack alignItems={"stretch"}>

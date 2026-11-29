@@ -25,6 +25,12 @@
   background-color: #1a1a1d;
 }
 
+/* A captured drag can carry the pointer outside the alignment outline. */
+:root[data-align-dragging],
+:root[data-align-dragging] * {
+  cursor: none !important;
+}
+
 .error-container {
   width: 100%;
   height: 100%;

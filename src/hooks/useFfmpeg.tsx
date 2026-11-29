@@ -109,7 +109,6 @@ export function useFfmpeg(hideOnComplete = false, onComplete?: () => void) {
                         </Box>
                     )}
                     {snap.total > 0 && (
-                        //
                         <Progress
                             gridColumn={"span 2"}
                             valueText={snap.progressText}
