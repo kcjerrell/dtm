@@ -33,7 +33,11 @@ beforeEach(() => {
 })
 
 it("loads saved flags and adds or removes flags without duplicates", async () => {
-    savedSettings.state = { "app.zoomMode": "pinch", "app.flags": ["mediastore_migration"] }
+    savedSettings.state = {
+        "app.currentView": "projects",
+        "app.zoomMode": "pinch",
+        "app.flags": ["mediastore_migration"],
+    }
     const { getFlag, getSetting, loadSettingsStore, updateFlag } = await import("./settings")
     await loadSettingsStore()
 
@@ -49,26 +53,24 @@ it("loads saved flags and adds or removes flags without duplicates", async () =>
 it.each([
     { description: "a first launch", saved: {}, mode: "pinch", flags: [] },
     {
-        description: "an upgrade from before zoom settings",
-        saved: { "app.installId": "existing-install", "app.flags": ["another_flag"] },
+        description: "an upgrade from before zoom settings without an install ID",
+        saved: { "app.currentView": "projects", "app.flags": ["another_flag"] },
         mode: "pinch",
         flags: ["another_flag", "notifyPinchZoom"],
     },
     {
-        description: "an upgrade without an install ID",
-        saved: { "app.currentView": "projects" },
-        mode: "pinch",
-        flags: ["notifyPinchZoom"],
-    },
-    {
         description: "a launch after the notification was consumed",
-        saved: { "app.installId": "existing-install", "app.zoomMode": "scroll", "app.flags": [] },
+        saved: { "app.currentView": "projects", "app.zoomMode": "scroll", "app.flags": [] },
         mode: "scroll",
         flags: [],
     },
     {
         description: "a launch with a pending notification",
-        saved: { "app.zoomMode": "scroll", "app.flags": ["notifyPinchZoom"] },
+        saved: {
+            "app.currentView": "projects",
+            "app.zoomMode": "scroll",
+            "app.flags": ["notifyPinchZoom"],
+        },
         mode: "scroll",
         flags: ["notifyPinchZoom"],
     },
