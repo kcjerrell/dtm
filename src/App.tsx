@@ -29,7 +29,7 @@ function App() {
     useDragWindow()
 
     useEffect(() => {
-        if (firstRender.current) {
+        if (firstRender.current && import.meta.env.MODE !== "e2e") {
             ;(async () => {
                 firstRender.current = false
                 await updateMenu().catch(console.error)

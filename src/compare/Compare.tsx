@@ -1,5 +1,5 @@
 import { Box, Grid, HStack, Image, Spinner, Text } from "@chakra-ui/react"
-import { AnimatePresence, motion } from "motion/react"
+import { AnimatePresence, motion, useIsPresent } from "motion/react"
 import { type ComponentProps, useCallback, useEffect, useRef } from "react"
 import { IoArrowUndoOutline, IoTrashOutline } from "react-icons/io5"
 import type { Snapshot } from "valtio"
@@ -80,6 +80,7 @@ function Compare() {
                 <ImageCompare.TopLayer show={snap.holdOpen || snap.isSelectorOpen}>
                     <Panel
                         ref={panelRef}
+                        data-testid="comparison-image-selector"
                         variant={"float"}
                         alignSelf={"end"}
                         margin={2}
@@ -294,6 +295,7 @@ function ImageItem(props: ImageItemProps) {
         onPinItem,
         ...restProps
     } = props
+    const isPresent = useIsPresent()
 
     return (
         <Box
@@ -305,6 +307,8 @@ function ImageItem(props: ImageItemProps) {
             asChild
         >
             <motion.div
+                data-testid="comparison-image-tile"
+                inert={!isPresent}
                 layout
                 layoutId={item.id}
                 exit={{ scale: 0 }}
@@ -362,6 +366,7 @@ function ImageItem(props: ImageItemProps) {
                         e.stopPropagation()
                         onRemoveItem()
                     }}
+                    aria-label="Remove item"
                     tipTitle={"Remove item"}
                     color={"grays.14"}
                     filter={
@@ -377,6 +382,8 @@ function ImageItem(props: ImageItemProps) {
                         "--hover-borders": "colors.transparent",
                         "--hover-shadow": "colors.transparent",
                     }}
+                    aria-label="Pin item"
+                    aria-pressed={!!item.pin}
                     tipTitle={"Pin item"}
                     size={"sm"}
                     position={"absolute"}
