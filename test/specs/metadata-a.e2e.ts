@@ -6,6 +6,16 @@ import App from "../pageobjects/App"
 import Metadata from "../pageobjects/Metadata"
 import { getPasteboardData, setPasteboardOverride } from "../util/clipdump"
 import {
+    compareThumbnail,
+    compareTiles,
+    expectCompareImageA,
+    listMediaFiles,
+    openCompareSelector,
+    readMediaItems,
+    sendToCompare,
+    waitForMediaItem,
+} from "../util/compare"
+import {
     ensureFfmpeg,
     ffmpegInstalled,
     ffmpegPath,
@@ -343,8 +353,20 @@ describe("Metadata", () => {
         )
         await md.selectTab("details")
     })
+})
 
-    it("uses the same upward-cropped 180px thumbnail in Metadata History and Compare", async () => {
+describe("Metadata Send to Compare", () => {
+    skipIfFailed()
+
+    let portraitItem: Awaited<ReturnType<typeof waitForMediaItem>>
+    let portraitMediaFiles: string[]
+
+    before(async () => {
+        await fse.ensureDir(tempDir)
+        await browser.execute(() => window.__reset_media_store())
+    })
+
+    it("sends the portrait to Compare A with the same upward-cropped 180px thumbnail", async () => {
         await App.selectView("metadata")
         const portrait = await browser.execute(() => {
             const canvas = document.createElement("canvas")
@@ -404,13 +426,46 @@ describe("Metadata", () => {
             middle: [0, 0, 255, 255],
         })
 
-        await $("aria/Compare image").click()
-        await $("button=Compare").click()
-        await $("aria/Choose comparison images").click()
-        const compareImage = $('img[alt="Image 1"]')
+        portraitItem = await waitForMediaItem(
+            (item) => item.url === originalSrc && !!item.$col.metadata,
+            "the Metadata portrait",
+        )
+        expect(Object.keys(portraitItem.$col)).toEqual(["metadata"])
+        expect(portraitItem.storage).toEqual({ kind: "app", fname: `${portraitItem.id}.png` })
+        expect(portraitItem.thumbUrl).toBe(historySrc)
+        portraitMediaFiles = await listMediaFiles()
+        expect(portraitMediaFiles).toEqual(
+            expect.arrayContaining([`${portraitItem.id}.png`, `${portraitItem.id}t.png`]),
+        )
+
+        await sendToCompare($("aria/Compare image"), "success", "Image added to Compare")
+        await openCompareSelector()
+        expect(await expectCompareImageA(originalSrc)).toEqual([100, 200])
+        const compareImage = compareThumbnail(historySrc)
+        await expect(compareImage).toBeDisplayed()
         await expect(compareImage).toHaveAttribute("src", historySrc)
         await browser.waitUntil(() =>
             compareImage.execute((el) => (el as HTMLImageElement).naturalWidth === 180),
         )
+        const sharedItem = await waitForMediaItem(
+            (item) => item.id === portraitItem.id && !!item.$col.icompare,
+            "the portrait shared with Compare",
+        )
+        expect(sharedItem).toMatchObject(portraitItem)
+        expect(Object.keys(sharedItem.$col).sort()).toEqual(["icompare", "metadata"])
+        expect(await listMediaFiles()).toEqual(portraitMediaFiles)
+    })
+
+    it("keeps one Compare tile and reuses the stored portrait when sent again", async () => {
+        await App.selectView("metadata")
+        await expect(md.currentImage).toHaveAttribute("src", portraitItem.url)
+        await sendToCompare($("aria/Compare image"), "info", "Image already in Compare")
+
+        await openCompareSelector()
+        await expect(compareThumbnail(portraitItem.thumbUrl)).toBeDisplayed()
+        await expect(compareTiles()).toBeElementsArrayOfSize(1)
+        const compareItems = (await readMediaItems()).filter((item) => item.$col.icompare)
+        expect(compareItems.map((item) => item.id)).toEqual([portraitItem.id])
+        expect(await listMediaFiles()).toEqual(portraitMediaFiles)
     })
 })

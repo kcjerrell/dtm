@@ -1,0 +1,99 @@
+import { readdir, readFile } from "node:fs/promises"
+import { join } from "node:path"
+import { getAppDataDir } from "./paths"
+
+type StoredMediaItem = {
+    id: string
+    type: string
+    url: string
+    thumbUrl: string
+    storage: { kind: string; fname?: string }
+    source: { projectFile?: string; nodeId?: number; tensorId?: string }
+    $col: { metadata?: object; icompare?: object }
+}
+
+export async function readMediaItems(): Promise<StoredMediaItem[]> {
+    const storePath = join(getAppDataDir(), "tauri-plugin-valtio", "e2e_media.dev.json")
+    const store = JSON.parse(await readFile(storePath, "utf8")) as { items?: StoredMediaItem[] }
+    return store.items ?? []
+}
+
+export async function waitForMediaItem(
+    match: (item: StoredMediaItem) => boolean,
+    description: string,
+): Promise<StoredMediaItem> {
+    let item: StoredMediaItem | undefined
+    await browser.waitUntil(
+        async () => {
+            try {
+                item = (await readMediaItems()).find(match)
+                return !!item
+            } catch (error) {
+                // The store can be missing before the first save or truncated during a write.
+                if (
+                    error instanceof SyntaxError ||
+                    (error as NodeJS.ErrnoException).code === "ENOENT"
+                ) {
+                    return false
+                }
+                throw error
+            }
+        },
+        { timeoutMsg: `MediaStore did not persist ${description}` },
+    )
+    if (!item) throw new Error(`Missing MediaStore item for ${description}`)
+    return item
+}
+
+export async function listMediaFiles() {
+    const entries = await readdir(join(getAppDataDir(), "e2e_media"), { withFileTypes: true })
+    return entries
+        .filter((entry) => entry.isFile())
+        .map((entry) => entry.name)
+        .sort()
+}
+
+export async function sendToCompare(
+    command: ChainablePromiseElement,
+    type: "success" | "info",
+    title: string,
+) {
+    const selector = `//*[@role="status" and @data-type="${type}" and @data-state="open" and normalize-space(.)="${title}"]`
+    const toastIds = () => $$(selector).map((toast) => toast.getAttribute("id"))
+    const previousIds = new Set(await toastIds())
+    await command.click()
+    await browser.waitUntil(
+        async () => (await toastIds()).some((id) => !!id && !previousIds.has(id)),
+        { timeoutMsg: `Expected a new ${type} toast titled "${title}"` },
+    )
+}
+
+const compareSelector = () => $('[data-testid="comparison-image-selector"]')
+export const compareTiles = () =>
+    compareSelector().$$('[data-testid="comparison-image-tile"]:not([inert])')
+
+export async function openCompareSelector() {
+    const compare = $("button=Compare")
+    await compare.click()
+    await expect(compare).toHaveAttribute("aria-current", "page")
+    if (!(await compareSelector().isDisplayed())) {
+        await $("aria/Choose comparison images").click()
+    }
+    await expect(compareSelector()).toBeDisplayed()
+}
+
+export function compareThumbnail(src: string) {
+    return compareSelector().$(
+        `[data-testid="comparison-image-tile"]:not([inert]) img[src=${JSON.stringify(src)}]`,
+    )
+}
+
+export async function expectCompareImageA(src: string) {
+    const slot = $("img#img-a")
+    await expect(slot).toHaveAttribute("src", src)
+    return await slot.execute(async (element) => {
+        const image = element as HTMLImageElement
+        await image.decode()
+        return [image.naturalWidth, image.naturalHeight]
+    })
+}
