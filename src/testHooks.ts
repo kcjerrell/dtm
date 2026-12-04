@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
+import { getSetting, updateSetting } from "./state/settings"
 
 const overrideData: E2ETestOverrides = {}
 
@@ -31,4 +32,9 @@ export function addTestHooks() {
     }
 
     window.__reset_db = reset_db
+    window.__set_zoom_mode = (mode) => {
+        const previous = getSetting("app.zoomMode")
+        updateSetting("app.zoomMode", mode)
+        return previous
+    }
 }

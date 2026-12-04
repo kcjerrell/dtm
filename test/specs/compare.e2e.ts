@@ -1,14 +1,9 @@
-import { build } from "plist"
 import App from "../pageobjects/App"
-import Metadata from "../pageobjects/Metadata"
-import { setPasteboardOverride } from "../util/clipdump"
-import { getFile } from "../util/testData"
+import { type ComparisonImage, hoverOpenCompareSelector, sendCompareFixture } from "../util/compare"
 
-type ComparisonImage = { src: string; thumbSrc: string }
 type Side = "A" | "B"
 
 const compareButton = () => $("button=Compare")
-const chooser = () => $("aria/Choose comparison images")
 const panel = () => $('[data-testid="comparison-image-selector"]')
 const tileSelector = (image: ComparisonImage) =>
     `[data-testid="comparison-image-tile"]:not([inert]):has(img[src=${JSON.stringify(image.thumbSrc)}])`
@@ -21,36 +16,6 @@ const clearImages = () => panel().$(clearImagesSelector)
 const undoClearImages = () => panel().$('button[aria-label="Undo clear images"]')
 const resetPins = () => panel().$('button[aria-label="Reset pins"]')
 const slotSelector = (side: Side) => (side === "A" ? "#img-a" : "#img-b-slider")
-
-async function openSelector() {
-    // The embedded WebDriver's pointerMove emits mousemove without mouseover or mouseout.
-    await chooser().execute((button) => {
-        button.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }))
-    })
-    await expect(panel()).toBeDisplayed()
-}
-
-async function sendFixture(filename: string, previousSrc?: string): Promise<ComparisonImage> {
-    await setPasteboardOverride({ NSFilenamesPboardType: build([getFile(filename)]) })
-    await Metadata.triggerDrop()
-    await browser.waitUntil(
-        () =>
-            browser.execute((previous) => {
-                const image = document.querySelector<HTMLImageElement>(
-                    'img[data-testid="current-image"]',
-                )
-                return image && image.getAttribute("src") !== previous && image.naturalWidth > 0
-            }, previousSrc ?? null),
-        { timeoutMsg: `Metadata did not load ${filename}` },
-    )
-    const src = await Metadata.currentImage.getAttribute("src")
-    const thumbnail = $('[role="tablist"][aria-label="Image history"] [aria-selected="true"] img')
-    await thumbnail.waitForExist()
-    const thumbSrc = await thumbnail.getAttribute("src")
-    if (!src || !thumbSrc) throw new Error(`Missing image or thumbnail URL for ${filename}`)
-    await $("aria/Compare image").click()
-    return { src, thumbSrc }
-}
 
 async function expectSlotImage(side: Side, image: ComparisonImage) {
     const slot = $(slotSelector(side))
@@ -122,12 +87,12 @@ describe("Compare image selector", () => {
     beforeEach(async () => {
         await browser.execute(() => window.__reset_media_store())
         await App.selectView("metadata")
-        first = await sendFixture("astro.png")
-        second = await sendFixture("astro2.png", first.src)
+        first = await sendCompareFixture("astro.png")
+        second = await sendCompareFixture("astro2.png", first.src)
 
         await compareButton().click()
         await expect(compareButton()).toHaveAttribute("aria-current", "page")
-        await openSelector()
+        await hoverOpenCompareSelector()
         await expect(tile(first)).toBeDisplayed()
         await expect(tile(second)).toBeDisplayed()
     })
@@ -197,7 +162,7 @@ describe("Compare image selector", () => {
             )
         })
         await panel().waitForDisplayed({ reverse: true })
-        await openSelector()
+        await hoverOpenCompareSelector()
         await expect(tile(second)).not.toExist()
         await expect(undoClearImages()).not.toExist()
         await expectEmptySlot("B")

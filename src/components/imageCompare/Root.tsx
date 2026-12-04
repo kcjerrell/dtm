@@ -193,7 +193,11 @@ function Root(props: ImageCompareRootProps) {
                     )
                 )
             ) {
-                activeMode?.keyHandlers?.space?.()
+                const handleSpace = activeMode?.keyHandlers?.space
+                if (handleSpace) {
+                    e.preventDefault()
+                    handleSpace()
+                }
             }
         }
         const keyup = (e: KeyboardEvent) => {
@@ -215,6 +219,7 @@ function Root(props: ImageCompareRootProps) {
     function releaseControlFocus(event: FocusEvent<HTMLDivElement>) {
         if (
             event.target instanceof HTMLElement &&
+            event.target !== viewportRef.current &&
             !alignmentPanelRef.current?.contains(event.target)
         ) {
             event.stopPropagation()
@@ -240,6 +245,7 @@ function Root(props: ImageCompareRootProps) {
                     <Box
                         ref={viewportRef}
                         id="image-compare-viewport"
+                        tabIndex={-1}
                         gridArea={"image"}
                         position={"relative"}
                         minWidth={0}
