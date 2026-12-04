@@ -29,12 +29,16 @@ function App() {
     useDragWindow()
 
     useEffect(() => {
-        if (firstRender.current && import.meta.env.MODE !== "e2e") {
+        if (firstRender.current) {
             ;(async () => {
                 firstRender.current = false
                 await updateMenu().catch(console.error)
                 await getCurrentWindow().show().catch(console.error)
-                await getCurrentWindow().setFocus().catch(console.error)
+
+                if (import.meta.env.MODE !== "e2e") {
+                    await getCurrentWindow().setFocus().catch(console.error)
+                }
+
                 console.debug("Loaded app")
             })()
         }

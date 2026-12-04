@@ -20,7 +20,7 @@ vi.mock("@tauri-store/valtio", () => ({
     }),
 }))
 
-import MediaStore from "./index"
+import { getMediaStore } from "./index"
 
 type SnapshotInput = Uint8Array | { kind: "file" | "url"; location: string }
 type SavedFile = { fname: string; url: string; createThumbnail: () => Promise<string> }
@@ -81,10 +81,12 @@ afterEach(() => {
 })
 
 describe("video media-store imports", () => {
-    const collection = MediaStore.defineCollection("video-test", { pin: null as number | null })
+    const collection = getMediaStore().defineCollection("video-test", {
+        pin: null as number | null,
+    })
 
     it("references a local video by path and shares it across collections", async () => {
-        const otherCollection = MediaStore.defineCollection("other-videos", {})
+        const otherCollection = getMediaStore().defineCollection("other-videos", {})
         const path = "/videos/my movie.mp4"
         const url = `asset://localhost/${encodeURIComponent(path)}`
         const input = { kind: "file" as const, location: path, type: "mp4" }
@@ -152,10 +154,13 @@ describe("file and URL image versions", () => {
     it.each([{ file: "/images/cat.png" }, { url: "https://example.test/cat.png" }])(
         "finds earlier versions and shares the matching snapshot for %j",
         async (source) => {
-            const metadata = MediaStore.defineCollection(`versions-${Object.keys(source)[0]}`, {
-                pin: 0,
-            })
-            const compare = MediaStore.defineCollection(`compare-${Object.keys(source)[0]}`, {
+            const metadata = getMediaStore().defineCollection(
+                `versions-${Object.keys(source)[0]}`,
+                {
+                    pin: 0,
+                },
+            )
+            const compare = getMediaStore().defineCollection(`compare-${Object.keys(source)[0]}`, {
                 pin: 0,
             })
             const image = { buffer: new Uint8Array([1]), type: "png", source }
@@ -185,7 +190,7 @@ describe("file and URL image versions", () => {
     )
 
     it("keeps identical bytes from distinct paths and raw clipboard pastes", async () => {
-        const collection = MediaStore.defineCollection("different-sources", {})
+        const collection = getMediaStore().defineCollection("different-sources", {})
         const image = { buffer: new Uint8Array([1]), type: "png" }
         await collection.importMedia({ ...image, source: { file: "/images/one.png" } })
         await collection.importMedia({ ...image, source: { file: "/images/two.png" } })
@@ -201,8 +206,8 @@ describe("file and URL image versions", () => {
 
 describe("media-store reset", () => {
     it("clears every collection, awaits cached-file cleanup, and keeps collections usable", async () => {
-        const images = MediaStore.defineCollection("reset-images", {}, { version: 1 })
-        const videos = MediaStore.defineCollection("reset-videos", {})
+        const images = getMediaStore().defineCollection("reset-images", {}, { version: 1 })
+        const videos = getMediaStore().defineCollection("reset-videos", {})
         await Promise.all([images.waitForReady(), videos.waitForReady()])
         incomingFiles.set("https://example.test/movie.mp4", new Uint8Array([1]))
         incomingFiles.set("https://example.test/image.png", new Uint8Array([1]))
@@ -218,7 +223,7 @@ describe("media-store reset", () => {
         io.removeSnapshot.mockReturnValueOnce(cleanup.promise)
         let completed = false
         async function resetStore() {
-            await MediaStore.reset()
+            await getMediaStore().reset()
             completed = true
         }
         const resetting = resetStore()
@@ -230,13 +235,13 @@ describe("media-store reset", () => {
         expect(images.items).toHaveLength(0)
         expect(videos.items).toHaveLength(0)
         expect(io.removeSnapshot).toHaveBeenCalledTimes(2)
-        expect(MediaStore.getCollection("reset-images")).toBe(images)
+        expect(getMediaStore().getCollection("reset-images")).toBe(images)
         const item = await images.addMedia({
             kind: "url",
             location: "https://example.test/image.png",
             type: "png",
         })
         expect(images.items).toEqual([item])
-        await MediaStore.reset()
+        await getMediaStore().reset()
     })
 })

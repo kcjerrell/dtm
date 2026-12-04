@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
+import { getMediaStore } from "./state/mediaStore"
 import { getSetting, updateSetting } from "./state/settings"
 
 const overrideData: E2ETestOverrides = {}
@@ -26,9 +27,7 @@ export function addTestHooks() {
     window.__E2E_TEST_OVERRIDE_DATA = overrideData
 
     window.__reset_media_store = async () => {
-        const { default: MediaStore } = await import("./state/mediaStore")
-        await MediaStore.waitForReady()
-        await MediaStore.reset()
+        await getMediaStore().reset()
     }
 
     window.__reset_db = reset_db

@@ -22,6 +22,12 @@ import {
 
 const nanoid = customAlphabet("0123456789abcdefghijklmnopqrstuvwxyz", 12)
 
+let _mediaStore: ReturnType<typeof createMediaStore>
+export function getMediaStore() {
+    if (!_mediaStore) _mediaStore = createMediaStore()
+    return _mediaStore
+}
+
 function getSourceKey(source: MediaItemSource | undefined) {
     if (source?.projectId != null && source.tensorId) {
         return `project:${JSON.stringify([source.projectId, source.tensorId])}`
@@ -418,6 +424,3 @@ function createMediaStore() {
         saveCopy,
     }
 }
-
-const MediaStore = createMediaStore()
-export default MediaStore

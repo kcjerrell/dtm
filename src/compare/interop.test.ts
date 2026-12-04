@@ -226,8 +226,8 @@ describe("sending images to Compare", () => {
     it("reports a Metadata item already in Compare without marking new activity", async () => {
         const { addMediaItem } = await import("./interop")
         const { getCompareStore } = await import("./state")
-        const { default: mediaStore } = await import("@/state/mediaStore")
-        const metadata = mediaStore.defineCollection("metadata", {})
+        const { getMediaStore } = await import("@/state/mediaStore")
+        const metadata = getMediaStore().defineCollection("metadata", {})
         const item = await metadata.addItem(data, "png", {})
         if (!item) throw new Error("Metadata fixture was not added")
 

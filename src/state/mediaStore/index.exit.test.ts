@@ -89,12 +89,26 @@ beforeEach(() => {
 })
 
 describe("media-store hydration", () => {
+    it("initializes once on first use", async () => {
+        const { getMediaStore } = await import("./index")
+        expect(fixtures.state).toBeUndefined()
+        expect(fixtures.onExit).not.toHaveBeenCalled()
+
+        const mediaStore = getMediaStore()
+        expect(getMediaStore()).toBe(mediaStore)
+        await mediaStore.waitForReady()
+
+        expect(fixtures.start).toHaveBeenCalledOnce()
+        expect(fixtures.onExit).toHaveBeenCalledOnce()
+    })
+
     it("rejects readiness and preserves cached files when start reports an error and fulfills", async () => {
         const error = new Error("native media load failed")
         fixtures.start.mockImplementation(async (hooks) => {
             await hooks?.error?.(error)
         })
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
 
         await expect(mediaStore.waitForReady()).rejects.toBe(error)
         await fixtures.onExit.mock.calls[0][0]()
@@ -111,7 +125,8 @@ describe("media-store hydration", () => {
                 await loading.promise
                 fixtures.state?.items.push(item("restored", ["a"]))
             })
-            const { default: mediaStore } = await import("./index")
+            const { getMediaStore } = await import("./index")
+            const mediaStore = getMediaStore()
             mediaStore.defineCollection("a", {})
             mediaStore.defineCollection("b", {})
             const api = fixtures.api
@@ -157,7 +172,8 @@ describe("media-store hydration", () => {
                 await loading.promise
                 fixtures.state?.items.push(item("restored", ["a"]))
             })
-            const { default: mediaStore } = await import("./index")
+            const { getMediaStore } = await import("./index")
+            const mediaStore = getMediaStore()
             const pending =
                 action === "saveCopy"
                     ? mediaStore.saveCopy("restored", "/export.png")
@@ -184,7 +200,8 @@ describe("media-store hydration", () => {
             await loading.promise
             fixtures.state?.items.push(item("restored", ["images"]))
         })
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         const factory = vi.fn(
             (media: MediaState, state: Record<string, unknown>) => new MediaItemBase(media, state),
         )
@@ -202,7 +219,8 @@ describe("media-store hydration", () => {
 describe("media-store exit cleanup", () => {
     it("retains loaded collection items by default", async () => {
         fixtures.items = [item("retained", ["a"])]
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         const collection = mediaStore.defineCollection("a", {})
         await collection.waitForReady()
 
@@ -215,7 +233,8 @@ describe("media-store exit cleanup", () => {
 
     it("sweeps orphans on exit after cleanup and retains unloaded collections", async () => {
         fixtures.items = [item("only-b", ["b"])]
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         await mediaStore.waitForReady()
 
         expect(fixtures.removeOrphanedFiles).not.toHaveBeenCalled()
@@ -229,7 +248,8 @@ describe("media-store exit cleanup", () => {
         fixtures.items = [item("only-a", ["a"])]
         const removal = Promise.withResolvers<void>()
         fixtures.removeSnapshot.mockImplementation(async () => removal.promise)
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         const collection = mediaStore.defineCollection("a", { clear: false }, exitOptions)
         await collection.waitForReady()
         collection.items[0].cState.clear = true
@@ -243,7 +263,8 @@ describe("media-store exit cleanup", () => {
     })
 
     it("retains store items and files when a mapped-item factory fails", async () => {
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         const collection = mediaStore.defineCollection(
             "broken",
             {},
@@ -275,7 +296,8 @@ describe("media-store exit cleanup", () => {
     })
 
     it("shares raw items between independent collection views and retains a failed attachment", async () => {
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         const a = mediaStore.defineCollection("a", { clear: false })
         const b = mediaStore.defineCollection("b", { clear: false })
         const broken = mediaStore.defineCollection(
@@ -321,7 +343,8 @@ describe("media-store exit cleanup", () => {
 
     it("runs all exit callbacks before inspecting any mapped-item flags", async () => {
         fixtures.items = [item("only-a", ["a"])]
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         const a = mediaStore.defineCollection("a", { clear: false }, exitOptions)
         const b = mediaStore.defineCollection(
             "b",
@@ -340,7 +363,8 @@ describe("media-store exit cleanup", () => {
 
     it("awaits cleanup already started by a public removal before sweeping files", async () => {
         fixtures.items = [item("only-a", ["a"])]
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         const a = mediaStore.defineCollection("a", {})
         await a.waitForReady()
         const removal = Promise.withResolvers<void>()
@@ -358,7 +382,8 @@ describe("media-store exit cleanup", () => {
 
     it("keeps items for collections that were never defined", async () => {
         fixtures.items = [item("only-a", ["a"]), item("only-b", ["b"])]
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         const collection = mediaStore.defineCollection("a", { clear: false }, exitOptions)
         await collection.waitForReady()
         collection.items[0].cState.clear = true
@@ -375,7 +400,8 @@ describe("media-store exit cleanup", () => {
 
     it("removes only the rejecting collection's data from shared items", async () => {
         fixtures.items = [item("shared", ["a", "b"]), item("only-b", ["b"])]
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         const a = mediaStore.defineCollection("a", { clear: false }, exitOptions)
         const b = mediaStore.defineCollection("b", { clear: false }, exitOptions)
         await Promise.all([a.waitForReady(), b.waitForReady()])
@@ -393,7 +419,8 @@ describe("media-store exit cleanup", () => {
 
     it("does not remove a shared file if an unloaded collection still owns it", async () => {
         fixtures.items = [item("shared", ["a", "b"])]
-        const { default: mediaStore } = await import("./index")
+        const { getMediaStore } = await import("./index")
+        const mediaStore = getMediaStore()
         const collection = mediaStore.defineCollection("a", { clear: false }, exitOptions)
         await collection.waitForReady()
         collection.items[0].cState.clear = true

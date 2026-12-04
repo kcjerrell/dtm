@@ -1,4 +1,5 @@
 import { useSnapshot } from "valtio"
+import { getMediaStore } from "./index"
 import type { CollectionItem, MediaCollectionItemFactory, MediaState, MediaStateCol } from "./types"
 
 export class MediaItemBase<T = Record<string, unknown>> implements MediaState {
@@ -48,13 +49,11 @@ export class MediaItemBase<T = Record<string, unknown>> implements MediaState {
     }
 
     async copyImageToClipboard() {
-        const mdStore = (await import("./index")).default
-        await mdStore.copyImageToClipboard(this.id)
+        await getMediaStore().copyImageToClipboard(this.id)
     }
 
     async saveCopy(destPath: string) {
-        const mdStore = (await import("./index")).default
-        await mdStore.saveCopy(this.id, destPath)
+        await getMediaStore().saveCopy(this.id, destPath)
     }
 
     // this might not actually work

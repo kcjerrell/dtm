@@ -4,7 +4,7 @@ import { store as createStore } from "@tauri-store/valtio"
 import { proxy } from "valtio"
 import { computed } from "valtio-reactive"
 import type { LoadedVideo } from "@/metadata/state/imageLoaders"
-import MediaStore from "@/state/mediaStore"
+import { getMediaStore } from "@/state/mediaStore"
 import type { MediaCollection } from "@/state/mediaStore/collections"
 import {
     type MediaItemSource,
@@ -154,7 +154,7 @@ async function migrateLegacyMetadata(collection: MetadataStore["collection"]) {
         }
     }
 
-    await MediaStore.persist()
+    await getMediaStore().persist()
     if (errors.length) {
         throw new AggregateError(errors, "Some legacy metadata items could not be imported")
     }
@@ -168,7 +168,7 @@ function getStore() {
 }
 
 function initStore(): MetadataStore {
-    const collection = MediaStore.defineCollection<MdItem["cState"], MdItem>(
+    const collection = getMediaStore().defineCollection<MdItem["cState"], MdItem>(
         "metadata",
         { pin: null as number | null },
         {

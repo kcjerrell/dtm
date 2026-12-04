@@ -1,6 +1,6 @@
 import { proxy } from "valtio"
 import { proxyMap, proxySet } from "valtio/utils"
-import MediaStore from "@/state/mediaStore"
+import { getMediaStore } from "@/state/mediaStore"
 import {
     type CollectionItem,
     MediaItemAlreadyInCollectionError,
@@ -32,7 +32,7 @@ function getStore() {
 }
 
 function initStore() {
-    const collection = MediaStore.defineCollection(
+    const collection = getMediaStore().defineCollection(
         "icompare",
         { pin: null as number | null },
         {

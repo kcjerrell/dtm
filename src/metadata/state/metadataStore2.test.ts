@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock("@/state/mediaStore", () => ({
-    default: { defineCollection: () => collection, persist: mocks.persist },
+    getMediaStore: () => ({ defineCollection: () => collection, persist: mocks.persist }),
 }))
 vi.mock("@/state/settings", () => ({
     getSetting: () => false,
