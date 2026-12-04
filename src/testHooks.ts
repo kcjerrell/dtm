@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { getMediaStore } from "./state/mediaStore"
-import { getSetting, updateSetting } from "./state/settings"
+import { getSetting, updateFlag, updateSetting } from "./state/settings"
 
 const overrideData: E2ETestOverrides = {}
 
@@ -31,9 +31,12 @@ export function addTestHooks() {
     }
 
     window.__reset_db = reset_db
-    window.__set_zoom_mode = (mode) => {
+    window.__setZoomMode = (mode) => {
         const previous = getSetting("app.zoomMode")
-        updateSetting("app.zoomMode", mode)
+        if (mode !== previous) {
+            updateSetting("app.zoomMode", mode)
+            updateFlag("notifyPinchZoom")
+        }
         return previous
     }
 }

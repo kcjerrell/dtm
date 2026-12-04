@@ -12,7 +12,7 @@ export class DesktopProcess {
         private readonly port: number,
     ) {}
 
-    static async start(dataDir: string) {
+    static async start(dataDir: string, options: { timerAnimationFrames?: boolean } = {}) {
         const port = await new Promise<number>((resolvePort, reject) => {
             const server = createServer()
             server.once("error", reject)
@@ -35,6 +35,7 @@ export class DesktopProcess {
             env: {
                 ...process.env,
                 DTM_E2E_DATA_DIR: dataDir,
+                DTM_E2E_TIMER_ANIMATION_FRAMES: options.timerAnimationFrames ? "1" : undefined,
                 TAURI_WEBDRIVER_PORT: String(port),
                 WDIO_EMBEDDED_SERVER: "true",
             },

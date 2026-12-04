@@ -126,10 +126,7 @@ export async function hoverOpenCompareSelector() {
     await expect(compareSelector()).toBeDisplayed()
 }
 
-export async function sendCompareFixture(
-    filename: string,
-    previousSrc?: string,
-): Promise<ComparisonImage> {
+export async function loadMetadataFixture(filename: string, previousSrc?: string) {
     await setPasteboardOverride({ NSFilenamesPboardType: build([getFile(filename)]) })
     await Metadata.triggerDrop()
     await browser.waitUntil(
@@ -143,10 +140,19 @@ export async function sendCompareFixture(
         { timeoutMsg: `Metadata did not load ${filename}` },
     )
     const src = await Metadata.currentImage.getAttribute("src")
+    if (!src) throw new Error(`Missing image URL for ${filename}`)
+    return src
+}
+
+export async function sendCompareFixture(
+    filename: string,
+    previousSrc?: string,
+): Promise<ComparisonImage> {
+    const src = await loadMetadataFixture(filename, previousSrc)
     const thumbnail = $('[role="tablist"][aria-label="Image history"] [aria-selected="true"] img')
     await thumbnail.waitForExist()
     const thumbSrc = await thumbnail.getAttribute("src")
-    if (!src || !thumbSrc) throw new Error(`Missing image or thumbnail URL for ${filename}`)
+    if (!thumbSrc) throw new Error(`Missing thumbnail URL for ${filename}`)
     await $("aria/Compare image").click()
     return { src, thumbSrc }
 }

@@ -404,6 +404,19 @@ pub fn run() {
                 .hidden_title(true)
                 .title_bar_style(TitleBarStyle::Overlay);
 
+            // Occluded WebKit windows can stop delivering animation frames. Install the test
+            // clock before Motion loads so opted-in specs can run with normal window stacking.
+            #[cfg(all(feature = "e2e", target_os = "macos"))]
+            let win_builder = if std::env::var_os("DTM_E2E_TIMER_ANIMATION_FRAMES").is_some() {
+                win_builder.initialization_script(
+                    "window.requestAnimationFrame = (callback) =>
+                        window.setTimeout(() => callback(performance.now()), 16);
+                     window.cancelAnimationFrame = (id) => window.clearTimeout(id);",
+                )
+            } else {
+                win_builder
+            };
+
             let _window = win_builder.build()?;
 
             log::info!("DTM main window created successfully");

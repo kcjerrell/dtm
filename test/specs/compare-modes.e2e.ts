@@ -393,7 +393,7 @@ describe("Compare modes", () => {
     })
 
     it("changes pane placement and synchronizes wheel zoom and primary-button pan", async () => {
-        const previous = await browser.execute(() => window.__set_zoom_mode("scroll"))
+        const previous = await browser.execute(() => window.__setZoomMode("scroll"))
         try {
             await button("Side-by-side").click()
             await button("Horizontal layout").click()
@@ -442,7 +442,7 @@ describe("Compare modes", () => {
             expect(panned.imageA.width).toBeCloseTo(zoomed.imageA.width, 1)
             expect(panned.imageB.width).toBeCloseTo(zoomed.imageB.width, 1)
         } finally {
-            await browser.execute((mode) => window.__set_zoom_mode(mode), previous)
+            await browser.execute((mode) => window.__setZoomMode(mode), previous)
         }
     })
 })

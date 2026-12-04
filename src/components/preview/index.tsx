@@ -364,6 +364,7 @@ function PreviewZoom(props: PreviewZoomProps) {
                         ) : (
                             <motion.img
                                 ref={imgRef}
+                                data-testid="zoom-preview-image"
                                 draggable={false}
                                 style={{
                                     position: "absolute",
