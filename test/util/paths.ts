@@ -20,14 +20,15 @@ export function getTestDataRootDir(): string {
 }
 
 export function getAppDataDir(): string {
+    if (process.env.DTM_E2E_DATA_DIR) return process.env.DTM_E2E_DATA_DIR
     if (process.env.DTM_APP_DATA_DIR?.trim()) {
         return path.resolve(process.env.DTM_APP_DATA_DIR)
     }
     if (process.platform === "linux") {
         return path.join(
             process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"),
-            "com.kcjer.dtm",
+            "com.kcjer.dtm.e2e",
         )
     }
-    return path.join(os.homedir(), "Library", "Application Support", "com.kcjer.dtm")
+    return path.join(os.homedir(), "Library", "Application Support", "com.kcjer.dtm.e2e")
 }

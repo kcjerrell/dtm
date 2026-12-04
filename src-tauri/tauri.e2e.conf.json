@@ -1,4 +1,5 @@
 {
+  "identifier": "com.kcjer.dtm.e2e",
   "build": {
     "features": ["e2e"],
     "beforeDevCommand": "npm run dev:vite -- --mode e2e",

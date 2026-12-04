@@ -291,6 +291,20 @@ pub fn run() {
         .plugin(tauri_plugin_wdio::init())
         .plugin(tauri_plugin_wdio_webdriver::init());
 
+    let context = tauri::generate_context!();
+    #[cfg(feature = "e2e")]
+    let context = {
+        let mut context = context;
+        if let Some(directory) = std::env::var_os("DTM_E2E_DATA_DIR") {
+            let directory = std::path::PathBuf::from(directory);
+            assert!(directory.is_absolute(), "DTM_E2E_DATA_DIR must be absolute");
+            context.config_mut().app.app_directories_override = Some(
+                tauri::utils::config::AppDirectoriesOverride::Root(directory),
+            );
+        }
+        context
+    };
+
     builder
         .invoke_handler(tauri::generate_handler![
             show_dev_window,
@@ -422,7 +436,7 @@ pub fn run() {
             //     .init();
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while running tauri application")
         .run(|app_handle, event| {
             if let tauri::RunEvent::Exit = event {

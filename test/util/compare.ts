@@ -8,32 +8,35 @@ import { getFile } from "./testData"
 
 export type ComparisonImage = { src: string; thumbSrc: string }
 
-type StoredMediaItem = {
+export type StoredMediaItem = {
     id: string
     type: string
     url: string
     thumbUrl: string
     storage: { kind: string; fname?: string }
-    source: { projectFile?: string; nodeId?: number; tensorId?: string }
-    $col: { metadata?: object; icompare?: object }
+    source: { file?: string; projectFile?: string; nodeId?: number; tensorId?: string }
+    $col: {
+        metadata?: { pin?: number | null; legacyId?: string }
+        icompare?: { pin?: number | null }
+    }
 }
 
-export async function readMediaItems(): Promise<StoredMediaItem[]> {
-    const storePath = join(getAppDataDir(), "tauri-plugin-valtio", "e2e_media.dev.json")
+export async function readMediaItems(dataDir = getAppDataDir()): Promise<StoredMediaItem[]> {
+    const storePath = join(dataDir, "tauri-plugin-valtio", "e2e_media.dev.json")
     const store = JSON.parse(await readFile(storePath, "utf8")) as { items?: StoredMediaItem[] }
     return store.items ?? []
 }
 
-export async function waitForMediaItem(
-    match: (item: StoredMediaItem) => boolean,
+export async function waitForMediaItems(
+    match: (items: StoredMediaItem[]) => boolean,
     description: string,
-): Promise<StoredMediaItem> {
-    let item: StoredMediaItem | undefined
+    dataDir = getAppDataDir(),
+): Promise<StoredMediaItem[]> {
+    let items: StoredMediaItem[] = []
     await browser.waitUntil(
         async () => {
             try {
-                item = (await readMediaItems()).find(match)
-                return !!item
+                items = await readMediaItems(dataDir)
             } catch (error) {
                 // The store can be missing before the first save or truncated during a write.
                 if (
@@ -44,15 +47,26 @@ export async function waitForMediaItem(
                 }
                 throw error
             }
+            return match(items)
         },
         { timeoutMsg: `MediaStore did not persist ${description}` },
     )
+    return items
+}
+
+export async function waitForMediaItem(
+    match: (item: StoredMediaItem) => boolean,
+    description: string,
+    dataDir?: string,
+): Promise<StoredMediaItem> {
+    const items = await waitForMediaItems((items) => items.some(match), description, dataDir)
+    const item = items.find(match)
     if (!item) throw new Error(`Missing MediaStore item for ${description}`)
     return item
 }
 
-export async function listMediaFiles() {
-    const entries = await readdir(join(getAppDataDir(), "e2e_media"), { withFileTypes: true })
+export async function listMediaFiles(dataDir = getAppDataDir()) {
+    const entries = await readdir(join(dataDir, "e2e_media"), { withFileTypes: true })
     return entries
         .filter((entry) => entry.isFile())
         .map((entry) => entry.name)

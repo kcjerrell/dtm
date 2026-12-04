@@ -35,5 +35,6 @@ declare global {
             pasteboardTypes: string[]
             saveDialogPath: string
             openFolderPath: string
+            skipDropFocus: boolean
         }>
 }

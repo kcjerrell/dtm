@@ -14,7 +14,12 @@ export function useMetadataDrop() {
                 e.preventDefault()
                 state.isDragging = false
                 state.dragCounter = 0
-                getCurrentWindow().setFocus()
+                if (
+                    import.meta.env.MODE !== "e2e" ||
+                    !window.__E2E_TEST_OVERRIDE_DATA?.skipDropFocus
+                ) {
+                    getCurrentWindow().setFocus()
+                }
                 const { handleDrop } = await import("@/metadata/state/interop")
                 handleDrop("drag")
             },
