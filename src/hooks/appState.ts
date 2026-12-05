@@ -75,7 +75,7 @@ async function checkForUpdate() {
             headers: {
                 "DTM-Install-Id": installId,
                 "DTM-OS-Version": osVersionHeaderValue,
-                ...(buildId && { "DTM-Release-Token": buildId }),
+                ...(buildId && { "DTM-Build-Id": buildId }),
             },
         })
         if (update) {
