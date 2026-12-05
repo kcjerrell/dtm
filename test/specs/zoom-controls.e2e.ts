@@ -88,12 +88,25 @@ function point(rect: Rect, horizontal = 0.5) {
 }
 
 async function waitForZoom(selector: string, fitted: Rect) {
+    let previous: Rect | undefined
     return waitForRect(
         selector,
-        (rect) =>
-            near(rect.width, fitted.width * zoomFactor) &&
-            near(rect.height, fitted.height * zoomFactor),
-        `${selector} did not grow to ${zoomFactor} times its fitted size`,
+        (rect) => {
+            // The image's position can still be settling after its scale reaches the target.
+            const settled =
+                previous &&
+                Math.abs(rect.x - previous.x) < 0.1 &&
+                Math.abs(rect.y - previous.y) < 0.1 &&
+                Math.abs(rect.width - previous.width) < 0.1 &&
+                Math.abs(rect.height - previous.height) < 0.1
+            previous = rect
+            return (
+                !!settled &&
+                near(rect.width, fitted.width * zoomFactor) &&
+                near(rect.height, fitted.height * zoomFactor)
+            )
+        },
+        `${selector} did not settle at ${zoomFactor} times its fitted size`,
     )
 }
 
@@ -105,7 +118,7 @@ async function expectPan(selector: string, zoomed: Rect) {
             near(rect.y, zoomed.y + panY) &&
             near(rect.width, zoomed.width) &&
             near(rect.height, zoomed.height),
-        `${selector} did not translate by (${panX}, ${panY}) at the zoomed scale`,
+        `${selector} did not translate by (${panX}, ${panY}) from ${JSON.stringify(zoomed)} at the zoomed scale`,
     )
 }
 
@@ -205,7 +218,8 @@ describe("Zoom controls", () => {
     it("zooms and drags the Metadata preview with a mouse without closing it", async () => {
         await setMode("scroll")
         const fitted = await openPreview()
-        const at = point(fitted)
+        // Keep coordinate-based input clear of the bottom-right notification stack.
+        const at = point(fitted, 0.3)
         await scrollUp(at)
         const zoomed = await waitForZoom(previewImage, fitted)
         await drag(at)
@@ -224,9 +238,10 @@ describe("Zoom controls", () => {
     it("zooms and drags the Compare image with a mouse", async () => {
         await setMode("scroll")
         const { fitted, bounds } = await openCompare()
-        await scrollUp(point(bounds))
+        const at = point(bounds, 0.3)
+        await scrollUp(at)
         const zoomed = await waitForZoom(compareImage, fitted)
-        await drag(point(bounds, 0.3))
+        await drag(at)
         await expectPan(compareImage, zoomed)
     })
 
