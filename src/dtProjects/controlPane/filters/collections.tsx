@@ -100,8 +100,6 @@ export const filterTargets = {
         initialValue: [],
         prepare: (value: string[]) => value.map((v) => Number(v)),
     } as FilterImplementation<string[]>,
-    // refiner: { collection: isIsNotOpsCollection, ValueComponent: FilterValueInput },
-    // upscaler: { collection: isIsNotOpsCollection, ValueComponent: FilterValueInput },
     content: {
         collection: hasOpsCollection,
         ValueComponent: ContentValueSelector,
@@ -127,17 +125,16 @@ export const filterTargets = {
         initialValue: 3.5,
     } as FilterImplementation<number>,
     shift: { collection: numberOpsCollection, ValueComponent: FloatValueInput, initialValue: 3.12 },
+    strength: {
+        collection: numberOpsCollection,
+        ValueComponent: FloatValueInput,
+        initialValue: 1.0,
+    },
     none: {
         collection: createListCollection<CollectionItem>({ items: [] }),
         ValueComponent: (props: ValueSelectorProps<unknown>) => {
             const { onValueChange, ...restProps } = props
-            return (
-                <Box cursor={"default"} alignContent={"center"} {...restProps}>
-                    {/* <Text>
-						...
-					</Text> */}
-                </Box>
-            )
+            return <Box cursor={"default"} alignContent={"center"} {...restProps}></Box>
         },
     } as FilterImplementation<unknown>,
 } as unknown as Record<string, FilterImplementation>

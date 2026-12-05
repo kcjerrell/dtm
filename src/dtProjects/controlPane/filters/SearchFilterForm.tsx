@@ -41,11 +41,9 @@ function SearchFilterForm<T>(props: SearchFilterFormComponentProps) {
     return (
         <Grid
             data-filter-root={index}
-            // bgColor={"bg.deep"}
             color={"grayc.4"}
             bgColor={"grayc.16"}
             borderRadius={"none"}
-            // boxShadow={"0px 0px 18px -8px #00000022"}
             width={"100%"}
             padding={"0px"}
             gap={0}
@@ -72,7 +70,7 @@ function SearchFilterForm<T>(props: SearchFilterFormComponentProps) {
             }}
             onClick={(e) => {
                 if (e.target !== e.currentTarget) return
-                if (!target && !!targetRef.current)
+                if (!target && targetRef.current)
                     (
                         targetRef.current?.querySelector("[data-part=trigger]") as HTMLElement
                     )?.click()
@@ -134,8 +132,6 @@ function SearchFilterForm<T>(props: SearchFilterFormComponentProps) {
                 aria-label={`Remove search filter ${index}`}
                 className={`search-filter-form-top-right ${valueRow === "1" ? "search-filter-form-bottom-right" : ""}`}
                 {...selectStyle}
-                // color={"fg.3"}
-                // bgColor={"bg.deep/50"}
                 _hover={{ bgColor: "bg.0" }}
                 borderRadius={"none"}
                 gridColumn={removeColumn}
@@ -155,7 +151,7 @@ function SearchFilterForm<T>(props: SearchFilterFormComponentProps) {
 }
 
 function getLayout(target?: string) {
-    if (target && ["model", "lora", "control", "refiner"].includes(target)) {
+    if (target && ["model", "lora", "control"].includes(target)) {
         return {
             valueColumn: "1 / 4",
             valueRow: "2",

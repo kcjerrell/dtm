@@ -70,7 +70,6 @@ const gridImageRecipe = defineSlotRecipe({
             borderRadius: "50%",
             fontWeight: "bolder",
             zIndex: 4,
-            // "--spinner-track-color": "colors.grays.13",
         },
         icon: {
             bgColor: "grays.3/70",
@@ -171,7 +170,6 @@ function GridImage(props: GridImageProps) {
             onClick={() => showDetailsOverlay(index)}
             onContextMenu={onContextMenu}
             selected={isSelected}
-            // bgColor={thumbUrl ? undefined : "transparent"}
             margin={thumbUrl ? undefined : 4}
             borderRadius={thumbUrl ? undefined : "lg"}
             {...rest}
@@ -190,7 +188,6 @@ function GridImage(props: GridImageProps) {
                     <div
                         style={{
                             width: "70%",
-                            // border: "1px solid #0000ff00",
                             aspectRatio: "1",
                             backgroundColor: "var(--chakra-colors-grays-8)",
                             WebkitMaskImage: "url(/img_not_available.svg)",
@@ -223,7 +220,7 @@ function GridImage(props: GridImageProps) {
     )
 }
 
-const Base = chakra("div", {
+const _Base = chakra("div", {
     base: {
         "& div": {
             opacity: 1,
@@ -241,10 +238,6 @@ const Base = chakra("div", {
                 "& div": {
                     opacity: 0.4,
                 },
-                // boxShadow: "inset 0 0 24px -6px #000000",
-                // borderColor: "grays.5",
-                // outline: "1px solid {colors.grays.5}",
-                // outlineOffset: "-1px",
             },
         },
     },

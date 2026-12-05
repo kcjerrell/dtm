@@ -2,8 +2,8 @@ import { Box, Button, chakra, Em, HStack, Textarea, VStack } from "@chakra-ui/re
 import { useEffect, useRef, useState } from "react"
 import { PanelButton, Tooltip } from "@/components"
 import { PiInfo } from "@/components/icons/icons"
-import { CLOSE_TRANSIENT_POPUPS_EVENT } from "@/dtProjects/imagesList/ContentPanelPopup"
 import TabContent from "@/components/TabContent"
+import { CLOSE_TRANSIENT_POPUPS_EVENT } from "@/dtProjects/imagesList/ContentPanelPopup"
 import { useDTP } from "../state/context"
 import SearchFilterForm from "./filters/SearchFilterForm"
 
@@ -67,16 +67,12 @@ function SearchPanel(props: SearchPanelComponentProps) {
                 display={searchSnap.filters.length > 0 ? "flex" : "none"}
                 gap={0.5}
                 bgColor={"grayc.13"}
-                // border={"1px solid"}
-                // borderColor={"grayc.11"}
-                // _dark={{ borderColor: "grayc.15" }}
                 width={"100%"}
                 alignItems={"stretch"}
                 paddingY={0.5}
                 paddingX={0.5}
                 marginY={2}
                 borderRadius={"lg"}
-                // boxShadow={"0px 1px 8px -4px #00000033"}
             >
                 {searchSnap.filters.map((filter) => (
                     <SearchFilterForm
@@ -96,7 +92,6 @@ function SearchPanel(props: SearchPanelComponentProps) {
                 color={"fg.2"}
                 _hover={{ textDecoration: "underline", color: "fg.1" }}
                 fontSize={"sm"}
-                // cursor={"pointer"}
                 onClick={() => search.addEmptyFilter(true)}
             >
                 Add Filter

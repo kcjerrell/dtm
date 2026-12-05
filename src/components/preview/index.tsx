@@ -16,6 +16,7 @@ const store = proxy({
     stackCanvas: null as CanvasStack | null,
     showCanvasOutlines: false,
     srcSize: null as { width: number; height: number } | null,
+    closeTimeout: undefined as NodeJS.Timeout | undefined,
 })
 
 export function showPreview(srcElem?: HTMLImageElement | null, src?: string) {
@@ -69,6 +70,8 @@ const posTransition: ValueAnimationTransition<number> = {
     ease: "circOut",
 }
 
+const visibilityTimeouts = new WeakMap<HTMLElement | SVGElement, NodeJS.Timeout>()
+
 export function Preview(props: PreviewProps) {
     const { ...restProps } = props
     const snap = useSnapshot(store)
@@ -77,7 +80,10 @@ export function Preview(props: PreviewProps) {
     const [isOpen, setIsOpen] = useState(false)
 
     useEffect(() => {
-        if (show) setIsOpen(true)
+        if (show) {
+            setIsOpen(true)
+            clearTimeout(store.closeTimeout)
+        }
     }, [show])
 
     if (!isOpen) return null
@@ -87,7 +93,9 @@ export function Preview(props: PreviewProps) {
             <PreviewZoom
                 key={src}
                 stackCanvas={stackCanvas}
-                onClose={() => setIsOpen(false)}
+                onClose={() => {
+                    setIsOpen(false)
+                }}
                 {...restProps}
             />
         )
@@ -125,19 +133,11 @@ export function Preview(props: PreviewProps) {
                     }}
                     initial={{
                         backgroundColor: "#000000",
-                        // opacity: 0,
                     }}
                     animate={{
                         backgroundColor: show ? "#000000dd" : "#00000000",
-                        // opacity: show ? 1 : 0,
                     }}
                     transition={{
-                        // ...posTransition,
-                        // duration: show ? (posTransition.duration ?? 0) * 1.5 : posTransition.duration,
-                        // opacity: {
-                        // 	duration: 0,
-                        // 	delay: show ? 0 : posTransition.duration,
-                        // },
                         duration: 0.2,
                         delay: show ? 0 : 0.1,
                         ease: "circOut",
@@ -158,16 +158,11 @@ export function Preview(props: PreviewProps) {
                         ref={(e) => {
                             if (e)
                                 e.onload = () => {
-                                    // setTimeout(() => {
                                     store.isLoaded = true
-                                    // }, 5000)
                                 }
                         }}
                         style={{
-                            // position: "absolute",
                             objectFit: "contain",
-                            // left: 0,
-                            // top: 0,
                             width: "100%",
                             height: "100%",
                             transformOrigin: "center center",
@@ -205,14 +200,15 @@ function PreviewZoom(props: PreviewZoomProps) {
             hidePreview()
         },
     })
-    // const [fromRect, setFromRect] = useState<DOMRect>()
 
     const imgRef = useRef<HTMLImageElement>(null)
     const [leftMv, topMv, widthMv, heightMv] = useSpringRect(0, 0, 0, 0, SPRING)
 
+    const sourceElementRef = useRef(store.sourceElement.current)
+
     useEffect(() => {
         const updateLayout = () => {
-            const sourceElement = store.sourceElement.current
+            const sourceElement = sourceElementRef.current
             if (!sourceElement || !srcSize) return
             const rect = contain(
                 srcSize.width,
@@ -248,7 +244,7 @@ function PreviewZoom(props: PreviewZoomProps) {
     }, [heightMv, leftMv, widthMv, topMv, show, srcSize])
 
     useEffect(() => {
-        const sourceElement = store.sourceElement.current
+        const sourceElement = sourceElementRef.current
         if (!sourceElement || !imgRef.current || !srcSize) return
 
         const originalRect = sourceElement.getBoundingClientRect()
@@ -261,6 +257,10 @@ function PreviewZoom(props: PreviewZoomProps) {
 
         // Ensure we have size set for constraints if not already
         setContentSize({ width: previewRect.width, height: previewRect.height })
+
+        // clear any pending timeouts on the element
+        clearTimeout(visibilityTimeouts.get(sourceElement))
+        clearTimeout(store.closeTimeout)
 
         if (show) {
             // OPENING
@@ -294,16 +294,15 @@ function PreviewZoom(props: PreviewZoomProps) {
 
             // Visibility:
             // Switch visibility after animation duration (200ms)
-            setTimeout(() => {
+            const visTimeout = setTimeout(() => {
                 sourceElement.style.visibility = "visible"
                 if (imgRef.current) imgRef.current.style.visibility = "hidden"
+            }, 200)
+            visibilityTimeouts.set(sourceElement, visTimeout)
+
+            store.closeTimeout = setTimeout(() => {
                 onClose()
             }, 200)
-        }
-
-        return () => {
-            // Cleanup visibility on unmount or change
-            //  if (sourceElement) sourceElement.style.visibility = "visible"
         }
     }, [leftMv, widthMv, topMv, heightMv, show, onClose, srcSize])
 
@@ -337,9 +336,6 @@ function PreviewZoom(props: PreviewZoomProps) {
             >
                 <motion.div
                     {...handlers}
-                    style={{
-                        ...style,
-                    }}
                     initial={{
                         opacity: 0,
                         backgroundColor: "#00000000",
@@ -359,26 +355,30 @@ function PreviewZoom(props: PreviewZoomProps) {
                         },
                     }}
                 >
-                    {stackCanvas ? (
-                        <CanvasStackComponent
-                            stack={stackCanvas}
-                            showCanvasOutlines={showCanvasOutlines}
-                        />
-                    ) : (
-                        <motion.img
-                            ref={imgRef}
-                            style={{
-                                position: "absolute",
-                                objectFit: "contain",
-                                left: leftMv,
-                                top: topMv,
-                                width: widthMv,
-                                height: heightMv,
-                            }}
-                            src={src ?? undefined}
-                            transition={posTransition}
-                        />
-                    )}
+                    <motion.div style={{ position: "absolute", inset: 0, ...style }}>
+                        {stackCanvas ? (
+                            <CanvasStackComponent
+                                stack={stackCanvas}
+                                showCanvasOutlines={showCanvasOutlines}
+                            />
+                        ) : (
+                            <motion.img
+                                ref={imgRef}
+                                data-testid="zoom-preview-image"
+                                draggable={false}
+                                style={{
+                                    position: "absolute",
+                                    objectFit: "contain",
+                                    left: leftMv,
+                                    top: topMv,
+                                    width: widthMv,
+                                    height: heightMv,
+                                }}
+                                src={src ?? undefined}
+                                transition={posTransition}
+                            />
+                        )}
+                    </motion.div>
                 </motion.div>
             </Box>
         </>
@@ -458,10 +458,7 @@ function Dot(props: Record<string, number>) {
             }}
             animate={{
                 opacity: 1,
-                // rx: [2, 8, 5],
-                // ry: [2, 8, 5],
                 y: [0, -15, 0],
-                // cy: [0, 15, 0]
             }}
             transition={{ ...loopTrans(delay), opacity: { duration: 0.2, delay: delay } }}
         />

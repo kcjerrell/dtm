@@ -3,42 +3,24 @@ import { AnimatePresence, LayoutGroup, motion } from "motion/react"
 import { useSnapshot } from "valtio"
 import CommandButton from "@/components/Command1Button"
 import { useMessages } from "@/state/Messages"
-import type MediaItem from "../state/mediaItem"
-import { getMetadataStore } from "../state/metadataStore"
+import type MdItem from "../state/MdItem"
+import { useMetadataStore } from "../state/metadataStore2"
 import { useMediaItemCommands } from "./commands"
 import { ContentHeaderContainer, ToolbarButtonGroup, ToolbarContainer, ToolbarRoot } from "./parts"
 
 function Toolbar(props: ChakraProps) {
     const { ...restProps } = props
 
-    const state = getMetadataStore()
-    const snap = useSnapshot(state)
+    const mdStore = useMetadataStore()
+    const snap = useSnapshot(mdStore.state)
 
     const commands = useMediaItemCommands()
 
     const messageChannel = useMessages("toolbar")
 
-    // used when rendering command items
-    // let changedCount = 0
-    // const prevState = useRef<string[]>(toolbarCommands.map((item) => "hide"))
-
-    // const buttons = toolbarCommands.map((item) => {
-    //     if (item.separator) return null
-    //     const isVisible = item.check?.(snap) ?? true
-    //     const state = isVisible ? "show" : "hide"
-    //     // const isChanged = prevState.current[i] !== state
-    //     // prevState.current[i] = state
-    //     // const order = isChanged ? changedCount++ : undefined
-
-    //     let key = item.id
-    //     if (item.slotId && isVisible) key = item.slotId
-
-    //     return <ToolbarItem key={key} command={item} state={state} />
-    // })
-
     return (
         <ContentHeaderContainer data-tauri-drag-region {...restProps}>
-            <ToolbarContainer>
+            <ToolbarContainer role="toolbar" aria-label="Metadata viewer actions">
                 <ToolbarRoot borderBottom={messageChannel.messages.length ? "0px" : "1px"}>
                     <ToolbarButtonGroup
                         layout={"size"}
@@ -50,7 +32,7 @@ function Toolbar(props: ChakraProps) {
                                     <CommandButton
                                         key={command.id}
                                         command={command}
-                                        selectedItem={snap.currentItem as MediaItem}
+                                        selectedItem={snap.currentItem as MdItem}
                                     />
                                 ))}
                             </AnimatePresence>
