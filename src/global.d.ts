@@ -18,6 +18,9 @@ declare global {
         __E2E_FILE_PATH__?: string
         __reset_db(): Promise<void>
         __reset_media_store(): Promise<void>
+        __resetFlags(): void
+        __showImagePreview(image: HTMLImageElement): void
+        __whatsNewChecked?: Promise<void>
         __setZoomMode(mode: "pinch" | "scroll"): "pinch" | "scroll"
         toJSON<T>(object: T): T
         __E2E_TEST_OVERRIDE<K extends keyof E2ETestOverrides>(

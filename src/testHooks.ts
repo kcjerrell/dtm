@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
+import { showPreview } from "./components/preview"
 import { getMediaStore } from "./state/mediaStore"
 import { getSetting, updateFlag, updateSetting } from "./state/settings"
 
@@ -31,6 +32,8 @@ export function addTestHooks() {
     }
 
     window.__reset_db = reset_db
+    window.__resetFlags = () => updateSetting("app.flags", [])
+    window.__showImagePreview = (image) => showPreview(image)
     window.__setZoomMode = (mode) => {
         const previous = getSetting("app.zoomMode")
         if (mode !== previous) {

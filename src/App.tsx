@@ -34,18 +34,15 @@ function App() {
                 firstRender.current = false
                 await updateMenu().catch(console.error)
                 await getCurrentWindow().show().catch(console.error)
-
-                if (import.meta.env.MODE !== "e2e") {
-                    await getCurrentWindow().setFocus().catch(console.error)
-                }
-
+                await getCurrentWindow().setFocus().catch(console.error)
                 console.debug("Loaded app")
             })()
         }
     }, [])
 
     useEffect(() => {
-        checkWhatsNew()
+        const checked = checkWhatsNew()
+        if (import.meta.env.MODE === "e2e") window.__whatsNewChecked = checked
     }, [])
 
     return (

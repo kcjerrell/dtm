@@ -37,6 +37,7 @@ export const config: Options.Testrunner & Record<string, unknown> = {
         "./specs/compare.e2e.ts",
         "./specs/compare-modes.e2e.ts",
         "./specs/zoom-controls.e2e.ts",
+        "./specs/settings-flags.e2e.ts",
         "./specs/media-store.e2e.ts",
         "./specs/project-export.e2e.ts",
     ],
