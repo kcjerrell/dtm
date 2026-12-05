@@ -2,6 +2,19 @@ import { exec, execFileSync, execSync } from "node:child_process"
 import { realpathSync } from "node:fs"
 import { resolve } from "node:path"
 
+export async function focusApp() {
+    await browser.waitUntil(
+        () =>
+            browser.execute(async () => {
+                if (!document.querySelector("[data-current-view]")) return false
+                if (document.visibilityState === "visible" && document.hasFocus()) return true
+                await window.__TAURI__?.core?.invoke?.("plugin:window|set_focus", { label: "main" })
+                return false
+            }),
+        { timeoutMsg: "DTM's WebView did not receive focus after launch" },
+    )
+}
+
 export async function shiftClick(el: ChainablePromiseElement) {
     await el.execute((elem) => {
         const event = new PointerEvent("click", {

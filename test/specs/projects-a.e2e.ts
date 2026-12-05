@@ -17,7 +17,7 @@ const detailsOverlay = () => $("#details-overlay")
 
 async function closeSettings() {
     const close = $("aria/Close dialog")
-    await close.execute((element) => element.scrollIntoView({ behavior: "instant" }))
+    await close.scrollIntoView({ scrollableElement: $('div[role="dialog"]') })
     await close.click()
 }
 
@@ -32,14 +32,8 @@ async function openProjectImage(project: string, previewId: number) {
         `[data-testid="image-item"]:has(img[src="dtm://dtproject/thumbhalf/${projectId}/${previewId}"])`,
     )
     await item.waitForDisplayed()
-    await item.execute((element) =>
-        element.scrollIntoView({ behavior: "instant", block: "center" }),
-    )
+    await item.scrollIntoView({ behavior: "instant", block: "center" })
     await item.waitForClickable()
-    // In offscreen WebKit the opacity transition can leave an open dialog unpainted.
-    await detailsOverlay().execute((element) =>
-        (element as HTMLElement).style.setProperty("transition", "none", "important"),
-    )
     await item.click()
     await detailsOverlay().waitForDisplayed()
 }
@@ -60,44 +54,8 @@ async function expectProjectImageInCompare(project: string, nodeId: number, tens
     expect(await expectCompareImageA(item.url)).toEqual([512, 512])
 }
 
-async function useClipAnimationFrames() {
-    // Offscreen WebKit can suspend requestAnimationFrame while the clip is seeking.
-    await browser.execute(() => {
-        const requestFrame = window.requestAnimationFrame
-        const cancelFrame = window.cancelAnimationFrame
-        window.requestAnimationFrame = (callback) =>
-            -window.setTimeout(() => callback(performance.now()), 16)
-        window.cancelAnimationFrame = (id) => {
-            if (id < 0) window.clearTimeout(-id)
-            else cancelFrame.call(window, id)
-        }
-        window.addEventListener(
-            "wdio:restore-clip-animation-frames",
-            () => {
-                window.requestAnimationFrame = requestFrame
-                window.cancelAnimationFrame = cancelFrame
-            },
-            { once: true },
-        )
-    })
-    return () =>
-        browser.execute(() => {
-            window.dispatchEvent(new Event("wdio:restore-clip-animation-frames"))
-        })
-}
-
 describe("Projects", () => {
     let failed = false
-
-    before(async () => {
-        // In the packaged E2E app the window starts hidden, which suspends video frame updates.
-        await browser.execute(async () => {
-            const invoke = window.__TAURI__?.core?.invoke
-            if (!invoke) throw new Error("Tauri window commands are unavailable")
-            await invoke("plugin:window|show", { label: "main" })
-            await invoke("plugin:window|set_focus", { label: "main" })
-        })
-    })
 
     afterEach(function () {
         if (this.currentTest?.state === "failed") {
@@ -182,41 +140,36 @@ describe("Projects", () => {
 
     it("sends a non-first clip frame from the Projects details toolbar as a still image", async () => {
         await browser.execute(() => window.__reset_media_store())
-        const restoreAnimationFrames = await useClipAnimationFrames()
+        await openProjectImage("test-project-e2", 195272171)
+
+        const seekbar = detailsOverlay().$("aria/Video seekbar")
+        await seekbar.waitForDisplayed()
+        const frameNumber = detailsOverlay().$("aria/Play video")
+        // Clip 5 has 17 frames. Aim inside the ninth frame's range to allow pixel rounding.
+        const width = await seekbar.getSize("width")
+        const offset = Math.round(width / 32)
         try {
-            await openProjectImage("test-project-e2", 195272171)
-
-            const seekbar = detailsOverlay().$("aria/Video seekbar")
-            await seekbar.waitForDisplayed()
-            const frameNumber = detailsOverlay().$("aria/Play video")
-            // Clip 5 has 17 frames. Aim inside the ninth frame's range to allow pixel rounding.
-            const width = await seekbar.getSize("width")
-            const offset = Math.round(width / 32)
-            try {
-                await browser
-                    .action("pointer", { id: "clip-seek" })
-                    .move({ origin: seekbar, x: -offset })
-                    .down()
-                    .perform(true)
-                await expect(frameNumber).toHaveText(expect.stringMatching(/^\d+$/))
-                await browser
-                    .action("pointer", { id: "clip-seek" })
-                    .move({ origin: seekbar, x: offset })
-                    .perform(true)
-                await expect(frameNumber).toHaveText("9")
-            } finally {
-                await browser.releaseActions()
-            }
-
-            await sendToCompare(
-                detailsOverlay().$("aria/Send frame to Compare"),
-                "success",
-                "Image added to Compare",
-            )
-            await expectProjectImageInCompare("test-project-e2", 87, "tensor_history_110663666")
+            await browser
+                .action("pointer", { id: "clip-seek" })
+                .move({ origin: seekbar, x: -offset })
+                .down()
+                .perform(true)
+            await expect(frameNumber).toHaveText(expect.stringMatching(/^\d+$/))
+            await browser
+                .action("pointer", { id: "clip-seek" })
+                .move({ origin: seekbar, x: offset })
+                .perform(true)
+            await expect(frameNumber).toHaveText("9")
         } finally {
-            await restoreAnimationFrames()
+            await browser.releaseActions()
         }
+
+        await sendToCompare(
+            detailsOverlay().$("aria/Send frame to Compare"),
+            "success",
+            "Image added to Compare",
+        )
+        await expectProjectImageInCompare("test-project-e2", 87, "tensor_history_110663666")
     })
 
     it("can select, hide, show projects", async () => {

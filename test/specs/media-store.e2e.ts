@@ -19,7 +19,6 @@ import {
     waitForMediaItems,
 } from "../util/compare"
 import { DesktopProcess } from "../util/desktopProcess"
-import { setTestOverride } from "../util/helpers"
 
 type Membership = { id: string; collection: "metadata" | "icompare"; pin: number | null }
 
@@ -51,8 +50,7 @@ async function dropFile(file: string) {
 }
 
 async function expectDecoded(image: ChainablePromiseElement) {
-    // Background WebKit can pause opacity animations even when the image has decoded.
-    await image.waitForExist()
+    await image.waitForDisplayed()
     return await image.execute(async (el) => {
         const img = el as HTMLImageElement
         await img.decode()
@@ -112,7 +110,6 @@ describe("MediaStore", () => {
         app = await DesktopProcess.start(dataDir)
         await app.connect()
         await expect($("[data-current-view]")).toBeDisplayed()
-        await setTestOverride({ skipDropFocus: true })
     }
 
     async function launchWithSettings(history = false, pins = false) {

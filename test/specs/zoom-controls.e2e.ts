@@ -5,7 +5,6 @@ import App from "../pageobjects/App"
 import Metadata from "../pageobjects/Metadata"
 import { expectCompareImageA, loadMetadataFixture, sendCompareFixture } from "../util/compare"
 import { DesktopProcess } from "../util/desktopProcess"
-import { setTestOverride } from "../util/helpers"
 
 type ZoomMode = Parameters<Window["__setZoomMode"]>[0]
 type Rect = Pick<DOMRect, "x" | "y" | "width" | "height">
@@ -177,10 +176,9 @@ describe("Zoom controls", () => {
 
     beforeEach(async () => {
         dataDir = await mkdtemp(join(await realpath(tmpdir()), "dtm-zoom-e2e-"))
-        app = await DesktopProcess.start(dataDir, { timerAnimationFrames: true })
+        app = await DesktopProcess.start(dataDir)
         await app.connect()
         await App.selectView("metadata")
-        await setTestOverride({ skipDropFocus: true })
     })
 
     afterEach(async () => {

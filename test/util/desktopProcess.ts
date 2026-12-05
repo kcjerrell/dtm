@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from "node:child_process"
 import { createServer } from "node:net"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { focusApp } from "./helpers"
 
 const root = fileURLToPath(new URL("../../", import.meta.url))
 
@@ -12,7 +13,7 @@ export class DesktopProcess {
         private readonly port: number,
     ) {}
 
-    static async start(dataDir: string, options: { timerAnimationFrames?: boolean } = {}) {
+    static async start(dataDir: string) {
         const port = await new Promise<number>((resolvePort, reject) => {
             const server = createServer()
             server.once("error", reject)
@@ -35,7 +36,6 @@ export class DesktopProcess {
             env: {
                 ...process.env,
                 DTM_E2E_DATA_DIR: dataDir,
-                DTM_E2E_TIMER_ANIMATION_FRAMES: options.timerAnimationFrames ? "1" : undefined,
                 TAURI_WEBDRIVER_PORT: String(port),
                 WDIO_EMBEDDED_SERVER: "true",
             },
@@ -76,8 +76,9 @@ export class DesktopProcess {
         }
     }
 
-    connect() {
-        return browser.reloadSession({ hostname: "127.0.0.1", port: this.port })
+    async connect() {
+        await browser.reloadSession({ hostname: "127.0.0.1", port: this.port })
+        await focusApp()
     }
 
     async close() {

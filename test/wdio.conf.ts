@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url"
 import type { TauriCapabilities } from "@wdio/tauri-service"
 import type { Options } from "@wdio/types"
 import { config as dotenvConfig } from "dotenv"
+import { focusApp } from "./util/helpers"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -79,6 +80,7 @@ export const config: Options.Testrunner & Record<string, unknown> = {
     mochaOpts: {
         ui: "bdd",
         timeout: 60_000,
+        rootHooks: { beforeAll: focusApp },
     },
 
     onPrepare: async () => {

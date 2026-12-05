@@ -12,6 +12,14 @@ const button = (name: string) => $(`button[aria-label="${name}"]`)
 const chooser = () => $('[data-testid="comparison-image-selector"]')
 const outline = () => $('[role="group"][aria-label="Image B alignment"]')
 const imageA = () => $("#img-a")
+const whatsNew = () => $('[role="status"][id="toast:whats-new"]')
+const controlsNotice = () =>
+    $('//*[@role="status" and .//*[@data-part="title" and .="Controls have changed"]]')
+
+async function dismissNotice(notice: ChainablePromiseElement) {
+    await notice.$('[data-part="close-trigger"]').click()
+    await notice.waitForExist({ reverse: true })
+}
 
 async function rect(element: ChainablePromiseElement): Promise<Rect> {
     return (await element.execute((el) => {
@@ -25,19 +33,6 @@ function point({ x, y, width, height }: Rect, u = 0.5, v = 0.5): Point {
 }
 
 async function drag(from: Point, dx: number, dy: number, whileHeld?: () => Promise<void>) {
-    // Embedded actions dispatch synthetic events. Keep the actual desktop mouse
-    // from joining that gesture while the E2E window is in front.
-    await browser.execute(() => {
-        const controller = new AbortController()
-        window.addEventListener(
-            "pointermove",
-            (event) => {
-                if (event.isTrusted) event.stopImmediatePropagation()
-            },
-            { capture: true, signal: controller.signal },
-        )
-        window.addEventListener("wdio:compare-drag-end", () => controller.abort(), { once: true })
-    })
     try {
         await browser
             .action("pointer", { id: "compare-drag" })
@@ -47,11 +42,7 @@ async function drag(from: Point, dx: number, dy: number, whileHeld?: () => Promi
             .perform(true)
         await whileHeld?.()
     } finally {
-        try {
-            await browser.action("pointer", { id: "compare-drag" }).up().perform()
-        } finally {
-            await browser.execute(() => window.dispatchEvent(new Event("wdio:compare-drag-end")))
-        }
+        await browser.action("pointer", { id: "compare-drag" }).up().perform()
     }
 }
 
@@ -178,13 +169,8 @@ function expectSameRect(actual: Rect, expected: Rect) {
 
 describe("Compare modes", () => {
     before(async () => {
-        // The packaged E2E window starts hidden, which can suspend WebKit animations.
-        await browser.execute(async () => {
-            const invoke = window.__TAURI__?.core?.invoke
-            if (!invoke) throw new Error("Tauri window commands are unavailable")
-            await invoke("plugin:window|show", { label: "main" })
-            await invoke("plugin:window|set_focus", { label: "main" })
-        })
+        await browser.execute(() => window.__whatsNewChecked)
+        if (await whatsNew().isExisting()) await dismissNotice(whatsNew())
         await browser.execute(() => window.__reset_media_store())
         await App.selectView("metadata")
         const first = await sendCompareFixture("astro.png")
@@ -205,6 +191,12 @@ describe("Compare modes", () => {
         expect(await expectCompareImageA(first.src)).toEqual([512, 512])
         await expect($("#img-b-slider")).toHaveAttribute("src", second.src)
         await $("#img-b-slider").execute((el) => (el as HTMLImageElement).decode())
+        await browser.waitUntil(
+            async () =>
+                (await $$('//*[@role="status" and normalize-space(.)="Image added to Compare"]')
+                    .length) === 0,
+            { timeoutMsg: "The Compare fixture notifications did not clear" },
+        )
     })
 
     it("keeps the Slider divider and A/B boundary at the dragged position", async () => {
@@ -395,6 +387,7 @@ describe("Compare modes", () => {
     it("changes pane placement and synchronizes wheel zoom and primary-button pan", async () => {
         const previous = await browser.execute(() => window.__setZoomMode("scroll"))
         try {
+            if (previous !== "scroll") await dismissNotice(controlsNotice())
             await button("Side-by-side").click()
             await button("Horizontal layout").click()
             await expect(button("Horizontal layout")).toHaveAttribute("aria-pressed", "true")

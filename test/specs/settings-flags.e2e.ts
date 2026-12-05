@@ -3,7 +3,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expectCompareImageA, sendCompareFixture } from "../util/compare"
 import { DesktopProcess } from "../util/desktopProcess"
-import { setTestOverride } from "../util/helpers"
 
 const whatsNew = '[role="status"][id="toast:whats-new"][data-state="open"]'
 const controlsNotice =
@@ -77,7 +76,7 @@ describe("Settings flags", () => {
     })
 
     async function launch() {
-        app = await DesktopProcess.start(dataDir, { timerAnimationFrames: true })
+        app = await DesktopProcess.start(dataDir)
         await app.connect()
         await expect($("[data-current-view]")).toBeDisplayed()
         await browser.waitUntil(() => browser.execute(() => !!window.__whatsNewChecked), {
@@ -136,7 +135,6 @@ describe("Settings flags", () => {
     it("shows one controls notice per mode change with Compare and preview open", async () => {
         await launch()
         if (await $(whatsNew).isExisting()) await dismissToast($(whatsNew))
-        await setTestOverride({ skipDropFocus: true })
         const { src } = await sendCompareFixture("astro.png")
         await $("button=Compare").click()
         expect(await expectCompareImageA(src)).toEqual([512, 512])
