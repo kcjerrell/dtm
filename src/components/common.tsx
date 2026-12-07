@@ -1,6 +1,6 @@
-import { cs } from "@/utils/helpers"
 import { Button, chakra } from "@chakra-ui/react"
 import { motion } from "motion/react"
+import { cs } from "@/utils/helpers"
 
 export const MotionBox = chakra(motion.div, {}, { forwardProps: ["transition"] })
 
@@ -23,7 +23,7 @@ export const Panel = chakra("div", {
         },
         variant: {
             float: {
-                borderRadius: "lg",
+                borderRadius: "xl",
                 boxShadow: "pane1",
             },
             fixed: {},
@@ -37,9 +37,6 @@ export const CheckRoot = chakra(
     {
         base: {
             display: "flex",
-            // bgImage: "url(check_light.png)",
-            // bgSize: "50px 50px",
-            // bgColor: "#000000",
             bgColor: "transparent",
             width: "100%",
             height: "100%",
@@ -49,7 +46,7 @@ export const CheckRoot = chakra(
             zIndex: 0,
             _before: {
                 content: '""',
-                bgImage: "url(check_light.png)",
+                bgImage: "url(check_light_2.png)",
                 position: "absolute",
                 width: "100%",
                 height: "100%",
@@ -63,11 +60,7 @@ export const CheckRoot = chakra(
             variant: {
                 attached: {
                     zIndex: 2,
-                    boxShadow: cs(
-                        // "0px 0px 5px -1px #00000022",
-                        "0px 3px 12px -3px #00000022",
-                        // "-2px 0px 6px -2px #FF000000 inset",
-                    ),
+                    boxShadow: cs("0px 3px 12px -3px #00000022"),
                     borderRadius: "lg",
                 },
                 float: {
@@ -78,7 +71,7 @@ export const CheckRoot = chakra(
                 true: {
                     _after: {
                         content: '""',
-                        bgImage: "url(check_dark.png)",
+                        bgImage: "url(check_dark_2.png)",
                         position: "absolute",
                         width: "100%",
                         height: "100%",
@@ -92,7 +85,7 @@ export const CheckRoot = chakra(
                 false: {
                     _after: {
                         content: '""',
-                        bgImage: "url(check_dark.png)",
+                        bgImage: "url(check_dark_2.png)",
                         position: "absolute",
                         width: "100%",
                         height: "100%",
@@ -138,6 +131,7 @@ export const PaneListContainer = chakra("div", {
                 borderBlock: "0.25rem solid {colors.bg.1}",
             },
             flat: {},
+            grid: {},
         },
     },
 })
@@ -148,7 +142,6 @@ export const PaneListScrollContainer = chakra(
         base: {
             position: "relative",
             width: "100%",
-            // paddingY: "1px",
             gap: 0,
             display: "flex",
             justifyContent: "flex-start",
@@ -164,6 +157,9 @@ export const PaneListScrollContainer = chakra(
                     bgColor: "bg.deep/30",
                 },
                 flat: {},
+                grid: {
+                    display: "grid",
+                },
             },
         },
     },
@@ -185,6 +181,11 @@ export const PanelListScrollContent = chakra("div", {
                 bgColor: "bg.deep/50",
             },
             flat: {},
+            grid: {
+                display: "grid",
+                gridTemplateColumns: "subgrid",
+                gridColumn: "1 / -1",
+            },
         },
     },
 })
@@ -193,7 +194,6 @@ export const PanelSectionHeader = chakra("h3", {
     base: {
         paddingX: 0,
         fontWeight: "medium",
-        // color: "fg.2",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -204,6 +204,7 @@ export const PanelSectionHeader = chakra("h3", {
         variant: {
             inset: {},
             flat: {},
+            grid: {},
         },
     },
 })
@@ -221,7 +222,6 @@ export const PanelListItem = chakra(
                 outline: "1px inset {colors.blue.400/70} !important",
             },
             willChange: "transform",
-            contain: "paint",
         },
         variants: {
             variant: {
@@ -230,11 +230,6 @@ export const PanelListItem = chakra(
             },
             selectable: {
                 true: {
-                    // _hover: {
-                    //     bgColor: "color-mix(in srgb, {colors.bg.3} 50%, {colors.bg.0} 50%)",
-                    //     transition: "all 0.05s ease-out",
-                    // },
-
                     "&[data-selected]:not([data-selected] + [data-selected])": {
                         borderTopColor: "fg.2/10",
                         borderTopRadius: "lg",
@@ -248,9 +243,6 @@ export const PanelListItem = chakra(
             },
             selected: {
                 true: {
-                    // bgColor: "color-mix(in srgb, {colors.bg.2} 95%, {colors.info} 5%)",
-                    // bgColor: "color-mix(in srgb, {colors.bg.1} 50%, {colors.bg.2} 50%)",
-                    // bgColor: "grayc.13",
                     bgColor: "#c8d4dfff",
                     borderLeftColor: "fg.2/10",
                     borderRightColor: "fg.2/10",
@@ -260,18 +252,7 @@ export const PanelListItem = chakra(
                         color: "fg.1",
                     },
                 },
-                false: {
-                    // _dark: {
-                    //     bgColor: "bg.2",
-                    // },
-                },
-            },
-            hoverScale: {
-                true: {
-                    _hover: {
-                        transform: "scale(1.01)",
-                    },
-                },
+                false: {},
             },
         },
     },
@@ -282,53 +263,62 @@ export const PanelButton = chakra(
     Button,
     {
         base: {
-            bgColor: "bg.3",
             margin: 0,
             color: "fg.2",
             height: "min-content",
             paddingY: 2,
             fontWeight: "500",
-            boxShadow: "0px 1px 5px -3px #00000055",
+
             _disabled: {
                 cursor: "default",
+            },
+
+            _hover: {
+                background: "var(--hover-bg)",
+                borderColor: "var(--hover-border)",
+                boxShadow: "var(--hover-shadow)",
+            },
+
+            _expanded: {
+                background: "var(--hover-bg)",
+                borderColor: "var(--hover-border)",
+                boxShadow: "var(--hover-shadow)",
             },
         },
         variants: {
             tone: {
                 danger: {
-                    bgColor: "color-mix(in srgb, {colors.bg.1} 70%, {colors.red.500} 30%)",
-                    _hover: {
-                        bgColor: "color-mix(in srgb, {colors.bg.1} 60%, {colors.red.500} 40%)",
-                        border: "1px solid {colors.red.500/40}",
-                        boxShadow: "0px 1px 5px -3px #00000055",
-                    },
+                    background: "color-mix(in srgb, {colors.bg.1} 70%, {colors.red.500} 30%)",
+                    "--hover-bg": "color-mix(in srgb, {colors.bg.1} 60%, {colors.red.500} 40%)",
+                    "--hover-border": "{colors.red.500/40}",
+                    "--hover-shadow": "0px 1px 5px -3px #00000055",
                 },
                 success: {
                     color: "grayc.2",
                     fontWeight: "600",
-                    bgColor: "color-mix(in srgb, {colors.grayc.15} 80%, {colors.success.1} 20%)", // "color-mix(in srgb, {colors.bg.1} 70%, {colors.green.500} 30%)",
+                    background: "color-mix(in srgb, {colors.grayc.15} 80%, {colors.success.1} 20%)",
                     border: "2px solid {colors.success.1}",
-                    _hover: {
-                        bgColor: "success.1/90",
-                        // bgColor: "color-mix(in srgb, {colors.bg.1} 20%, {colors.highlight} 80%)",
-                        border: "2px solid {colors.success.1}",
-                        boxShadow: "0px 1px 5px -3px #00000055",
-                    },
+                    "--hover-bg": "{colors.success.1/90}",
+                    "--hover-border": "{colors.success.1}",
+                    "--hover-shadow": "0px 1px 5px -3px #00000055",
                 },
                 none: {
-                    _hover: {
-                        // border: "1px solid {colors.fg.2/20}",
-                        boxShadow: "0px 0px 4px -2px #00000088",
-                        bgColor: "bg.0",
-                    },
+                    background: "color-mix(in srgb, {colors.bg.1} 50%, {colors.bg.0} 50%)",
+                    "--hover-bg": "{colors.bg.0}",
+                    "--hover-shadow": "0px 0px 4px -2px #00000088",
+                    "--hover-border": "transparent",
                 },
                 selected: {
                     color: "white",
                     fontWeight: "600",
-                    bgColor: "highlight.1",
-                    _hover: {
-                        bgColor: "highlight",
-                    },
+                    background: "highlight.1",
+                    "--hover-bg": "{colors.highlight}",
+                },
+                info: {
+                    color: "white",
+                    fontWeight: "600",
+                    background: "info.1",
+                    "--hover-bg": "{colors.info}",
                 },
             },
         },
@@ -357,19 +347,20 @@ export const PanelSection = chakra("div", {
                 boxShadow: "0px 1px 8px -4px #00000044",
                 borderRadius: "lg",
                 border: "1px solid",
-                borderColor: "grayc.10",
+                borderColor: "grayc.13",
                 _dark: {
-                    borderColor: "grayc.14",
+                    borderColor: "grayc.13",
                 },
             },
             flat: {},
+            grid: {},
             dialog: {
                 bgColor: "bg.2/50",
                 borderRadius: "lg",
                 border: "1px solid",
-                borderColor: "grayc.10",
+                borderColor: "grayc.14",
                 _dark: {
-                    borderColor: "grayc.14",
+                    borderColor: "grayc.15",
                 },
             },
         },

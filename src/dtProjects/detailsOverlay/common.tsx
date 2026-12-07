@@ -5,10 +5,7 @@ export const DetailsImageContainer = chakra(
     motion.div,
     {
         base: {
-            display: "grid",
-            gridTemplateColumns: "1fr",
-            gridTemplateRows: "1fr",
-            gridTemplateAreas: '"image"',
+            display: "flex",
 
             justifyContent: "stretch",
             alignItems: "stretch",
@@ -96,7 +93,6 @@ export const DetailsOverlayContainer = chakra(
                 true: {
                     backgroundColor: "#00000000",
                     backdropFilter: "blur(0px)",
-                    // visibility: "hidden",
                     transition: "all 0.1s ease-in-out",
                     opacity: 0,
                 },

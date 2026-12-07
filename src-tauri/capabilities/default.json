@@ -19,6 +19,7 @@
     "core:window:allow-show",
     "core:window:allow-start-dragging",
     "core:window:allow-set-shadow",
+    "core:window:allow-set-cursor-position",
     "fs:create-app-specific-dirs",
     "fs:read-app-specific-dirs-recursive",
     "fs:allow-appdata-write-recursive",
@@ -73,17 +74,14 @@
         "/Volumes/**"
       ]
     },
-    "http:default",
     "opener:allow-open-path",
     "opener:allow-open-url",
     "opener:allow-default-urls",
     "opener:allow-reveal-item-in-dir",
     "store:default",
     "valtio:default",
-    "updater:default",
     "process:default",
     "dialog:default",
-    "window-state:default",
     "core:window:allow-is-visible",
     {
       "allow": [
