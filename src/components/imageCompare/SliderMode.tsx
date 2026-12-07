@@ -587,10 +587,25 @@ interface SettingsContentProps extends ComponentProps<typeof Popover.Content> {
 
 const settingsGroupStyle = {
     width: "full",
-    bgColor: "bg.1",
-    borderRadius: "sm",
+    bgColor: "grays.15",
+    borderBottom: "1px solid",
+    borderTop: "1px solid",
+    borderColor: "grays.7/20",
+    borderRadius: "none",
     padding: 3,
     gap: 1,
+    _dark: {
+        bgColor: "grays.1",
+        borderColor: "grays.7/50",
+    },
+    _first: {
+        borderTop: "0px",
+        borderTopRadius: "sm",
+    },
+    _last: {
+        borderBottom: "0px",
+        borderBottomRadius: "sm",
+    },
 } as const
 
 function SettingsContent(props: SettingsContentProps & PopoverTriggers) {
@@ -606,7 +621,7 @@ function SettingsContent(props: SettingsContentProps & PopoverTriggers) {
                 width={"15rem"}
                 onMouseEnter={() => onEnter(context)}
                 onMouseLeave={() => onLeave(context)}
-                padding={1}
+                padding={0}
                 {...restProps}
             >
                 <Popover.Arrow css={{ "--arrow-background": "{colors.bg.2}" }} />
@@ -615,7 +630,7 @@ function SettingsContent(props: SettingsContentProps & PopoverTriggers) {
                     css={{
                         '& [data-scope="slider"][data-part="track"]': {
                             bgColor: "grays.8",
-                            _dark: { bgColor: "grays.0" },
+                            _dark: { bgColor: "grays.4" },
                         },
                     }}
                 >

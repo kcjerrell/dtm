@@ -150,10 +150,17 @@ const themeConfig = defineConfig({
         layerStyles: defineLayerStyles({
             tooltipSurface: {
                 value: {
-                    bgColor: "bg.2",
-                    color: "fg.2",
-                    border: "1px solid #77777777",
+                    // bgColor: "bg.2",
+                    // color: "fg.2",
+                    border: "1px solid",
+                    borderColor: "grays.7/50",
+                    bgColor: "grays.15",
+                    color: "grays.3",
                     boxShadow: "md",
+                    _dark: {
+                        bgColor: "grays.2",
+                        color: "grays.13",
+                    }
                 },
             },
             borderA: {
@@ -254,8 +261,8 @@ const themeConfig = defineConfig({
                 fg: {
                     "1": {
                         value: {
-                            _light: "#272932",
-                            _dark: "#dbdddf",
+                            _light: GRAY[2],
+                            _dark: GRAY[14],
                         },
                     },
                     "2": {
