@@ -36,17 +36,17 @@ it("loads saved flags and adds or removes flags without duplicates", async () =>
     savedSettings.state = {
         "app.currentView": "projects",
         "app.zoomMode": "pinch",
-        "app.flags": ["mediastore_migration"],
+        "app.flags": ["saved_flag"],
     }
     const { getFlag, getSetting, loadSettingsStore, updateFlag } = await import("./settings")
     await loadSettingsStore()
 
-    expect(getFlag("mediastore_migration")).toBe(true)
+    expect(getFlag("saved_flag")).toBe(true)
     expect(getFlag("notify_pinch_zoom")).toBe(false)
     updateFlag("notify_pinch_zoom")
     updateFlag("notify_pinch_zoom")
-    expect(getSetting("app.flags")).toEqual(["mediastore_migration", "notify_pinch_zoom"])
-    updateFlag("mediastore_migration", false)
+    expect(getSetting("app.flags")).toEqual(["saved_flag", "notify_pinch_zoom"])
+    updateFlag("saved_flag", false)
     expect(getSetting("app.flags")).toEqual(["notify_pinch_zoom"])
 })
 

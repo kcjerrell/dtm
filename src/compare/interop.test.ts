@@ -18,7 +18,6 @@ vi.mock("@/hooks/appState", () => ({
 }))
 vi.mock("@/lifecycle", () => ({ default: { onExit: vi.fn() } }))
 vi.mock("@/state/settings", () => ({
-    getFlag: () => true,
     getSetting: vi.fn(),
     updateSetting: mocks.updateSetting,
 }))

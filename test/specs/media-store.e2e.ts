@@ -168,67 +168,6 @@ describe("MediaStore", () => {
         }
     }
 
-    it("migrates legacy history once and preserves the pinned item on relaunch", async () => {
-        const pinnedId = "legacypinned"
-        const unpinnedId = "legacyunpind"
-        const legacyStore = storeFile(dataDir, "metadata")
-        const legacyImageStore = storeFile(dataDir, "images")
-        const legacyCache = join(dataDir, "e2e_images")
-        const legacyIndex = JSON.stringify({
-            images: {
-                [pinnedId]: { id: pinnedId, type: "png" },
-                [unpinnedId]: { id: unpinnedId, type: "png" },
-            },
-        })
-        const legacyHistory = JSON.stringify({
-            items: [
-                { id: pinnedId, type: "png", pin: 1, source: {}, loadedAt: 1 },
-                { id: unpinnedId, type: "png", pin: null, source: {}, loadedAt: 2 },
-            ],
-        })
-        await mkdir(legacyCache)
-        await Promise.all([
-            writeFile(legacyStore, legacyHistory),
-            writeFile(legacyImageStore, legacyIndex),
-            writeFile(join(legacyCache, `${pinnedId}.png`), red),
-            writeFile(join(legacyCache, `${unpinnedId}.png`), blue),
-        ])
-
-        await launchWithSettings()
-        const migrated = await waitForMediaItems(
-            (items) => items.length === 2,
-            "both legacy images",
-            dataDir,
-        )
-        const pinned = migrated.find((item) => item.$col.metadata?.legacyId === pinnedId)
-        const unpinned = migrated.find((item) => item.$col.metadata?.legacyId === unpinnedId)
-        if (!pinned || !unpinned) throw new Error("Expected both legacy IDs in Metadata")
-        expect(pinned.id).not.toBe(unpinned.id)
-        expect((await snapshots(pinned)).original).toEqual(red)
-        expect((await snapshots(unpinned)).original).toEqual(blue)
-        expect(await selectMetadata(pinned, true)).toEqual([16, 12])
-        expect(await selectMetadata(unpinned)).toEqual([24, 12])
-        await expectMembership([
-            { id: pinned.id, collection: "metadata", pin: 1 },
-            { id: unpinned.id, collection: "metadata", pin: null },
-        ])
-
-        await Metadata.toolbar.clearUnpinned.click()
-        await expect(Metadata.history.items).toBeElementsArrayOfSize(1)
-        await expectMembership([{ id: pinned.id, collection: "metadata", pin: 1 }])
-        await relaunch()
-
-        await expect(App.metadataButton).toHaveAttribute("aria-current", "page")
-        expect(await selectMetadata(pinned, true)).toEqual([16, 12])
-        await expect(Metadata.history.items).toBeElementsArrayOfSize(1)
-        await expect(metadataThumbnail(unpinned)).not.toExist()
-        await expectMembership([{ id: pinned.id, collection: "metadata", pin: 1 }])
-        expect(await readFile(legacyStore, "utf8")).toBe(legacyHistory)
-        expect(await readFile(legacyImageStore, "utf8")).toBe(legacyIndex)
-        expect(await readFile(join(legacyCache, `${pinnedId}.png`))).toEqual(red)
-        expect(await readFile(join(legacyCache, `${unpinnedId}.png`))).toEqual(blue)
-    })
-
     const exitCases = [
         { history: false, pins: false, survivors: ["mp", "mu", "cp", "cu"] },
         { history: true, pins: false, survivors: ["mp", "cp"] },
