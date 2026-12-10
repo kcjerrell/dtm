@@ -11,19 +11,52 @@ use tauri::{AppHandle, Manager};
 use crate::dtp_service::{get_db_url, jobs::MaintenanceTaskKind, AppHandleWrapper};
 use anyhow::{Context, Result};
 
-/// Public entry point (your requested API)
-pub async fn run_migrations(app: AppHandle) -> Result<()> {
-    let wrapper = AppHandleWrapper::new(Some(app.clone()));
-    let db_url = get_db_url(&wrapper);
+pub(crate) enum ProjectsIndexStartup {
+    Ready,
+    DatabaseUnavailable(anyhow::Error),
+    VersionMigrationFailed(anyhow::Error),
+}
+
+impl ProjectsIndexStartup {
+    pub(crate) fn error(&self) -> Option<&anyhow::Error> {
+        match self {
+            Self::Ready => None,
+            Self::DatabaseUnavailable(error) | Self::VersionMigrationFailed(error) => Some(error),
+        }
+    }
+
+    pub(crate) fn can_reset(&self) -> bool {
+        matches!(self, Self::DatabaseUnavailable(_))
+    }
+}
+
+pub(crate) async fn run_migrations(app: AppHandle) -> ProjectsIndexStartup {
+    let db = match open_projects_database(&app).await {
+        Ok(db) => db,
+        Err(error) => return ProjectsIndexStartup::DatabaseUnavailable(error),
+    };
+
+    match run_version_migrations(app, &db).await {
+        Ok(()) => ProjectsIndexStartup::Ready,
+        Err(error) => ProjectsIndexStartup::VersionMigrationFailed(error),
+    }
+}
+
+async fn open_projects_database(app: &AppHandle) -> Result<sea_orm::DatabaseConnection> {
+    let db_url = get_db_url(&AppHandleWrapper::from(app))?;
     let db = Database::connect(&db_url)
         .await
-        .with_context(|| format!("Failed to connect to application database at '{db_url}'"))?;
+        .with_context(|| format!("Failed to open Projects database at '{db_url}'"))?;
 
-    // Version migrations may read or update the application database. Apply the
+    // Version migrations may read or update the Projects index. Apply the
     // schema migrations first, including on a fresh install where no tables exist.
     Migrator::up(&db, None)
         .await
-        .with_context(|| format!("Failed to run database migrations on '{db_url}'"))?;
+        .with_context(|| format!("Failed to migrate Projects database at '{db_url}'"))?;
+    Ok(db)
+}
+
+async fn run_version_migrations(app: AppHandle, db: &sea_orm::DatabaseConnection) -> Result<()> {
     let current_version = Version::parse(&app.package_info().version.to_string())
         .context("Failed to parse current version")?;
 
@@ -34,7 +67,7 @@ pub async fn run_migrations(app: AppHandle) -> Result<()> {
     // Run migrations in order
     for version in Versions::ordered() {
         if should_run(&last_version, &current_version, version.as_str()) {
-            run_migration(app.clone(), &db, version).await?;
+            run_migration(app.clone(), db, version).await?;
         }
     }
 

@@ -55,19 +55,7 @@ export class DesktopProcess {
                         `DTM exited before WebDriver was ready: ${JSON.stringify(result)}`,
                     )
                 }),
-                browser.waitUntil(
-                    async () => {
-                        try {
-                            const response = await fetch(`http://127.0.0.1:${port}/status`, {
-                                signal: AbortSignal.timeout(500),
-                            })
-                            return response.ok && (await response.json()).value?.ready === true
-                        } catch {
-                            return false
-                        }
-                    },
-                    { timeoutMsg: "DTM's embedded WebDriver did not become ready" },
-                ),
+                app.waitForDriver(),
             ])
             return app
         } catch (error) {
@@ -79,6 +67,12 @@ export class DesktopProcess {
     async connect() {
         await browser.reloadSession({ hostname: "127.0.0.1", port: this.port })
         await focusApp()
+    }
+
+    async reconnectAfterRestart() {
+        expect(await this.waitForExit()).toEqual({ code: 0, signal: null })
+        await this.waitForDriver()
+        await this.connect()
     }
 
     async close() {
@@ -94,6 +88,9 @@ export class DesktopProcess {
         })
         const result = await this.waitForExit()
         expect(result).toEqual({ code: 0, signal: null })
+        await browser.waitUntil(async () => !(await this.driverReady()), {
+            timeoutMsg: "DTM's embedded WebDriver did not stop after closing the window",
+        })
     }
 
     async stop() {
@@ -101,6 +98,23 @@ export class DesktopProcess {
             this.child.kill("SIGKILL")
         }
         await this.waitForExit()
+    }
+
+    private waitForDriver() {
+        return browser.waitUntil(() => this.driverReady(), {
+            timeoutMsg: "DTM's embedded WebDriver did not become ready",
+        })
+    }
+
+    private async driverReady() {
+        try {
+            const response = await fetch(`http://127.0.0.1:${this.port}/status`, {
+                signal: AbortSignal.timeout(500),
+            })
+            return response.ok && (await response.json()).value?.ready === true
+        } catch {
+            return false
+        }
     }
 
     private async waitForExit() {

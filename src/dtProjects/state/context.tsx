@@ -10,29 +10,27 @@ import SearchController from "./search"
 import type { DTPEvents, DTPServices } from "./types"
 import WatchFoldersController from "./watchFolders"
 
-let _loader: PromiseWithResolvers<void> | null = null
-let _container: Container<DTPServices, DTPEvents> | null = null
-function getContainer() {
-    if (!_container || _container.isDisposed) {
-        _loader = Promise.withResolvers<void>()
-        _container = createContainer()
+let startup: { container: Container<DTPServices, DTPEvents>; ready: Promise<void> } | undefined
+function getStartup() {
+    if (!startup || startup.container.isDisposed) {
+        const channel = new Channel<{ type: string; data: unknown }>()
+        const container = createContainer(channel)
+        const { watchFolders, projects, models } = container.services
+        const ready = DTPService.connect(channel).then(async () => {
+            await watchFolders.assignPaths()
+            await Promise.all([projects.loadProjects(), models.refreshModels()])
+        })
+        startup = { container, ready }
     }
-    return _container
+    return startup
 }
 
-// window.addEventListener("unload", () => {
-//     if (document.hidden && _container && !_container.isDisposed) _container.dispose()
-// })
-
 export function useDTP() {
-    const container = getContainer()
-    return container.services
+    return getStartup().container.services
 }
 
 export async function preloadDTP() {
-    getContainer()
-    if (!_loader) throw new Error("Failed to create container")
-    return _loader.promise
+    return getStartup().ready
 }
 
 // let _unwatch: () => void
@@ -63,9 +61,8 @@ export async function preloadDTP() {
 //     }
 // }
 
-function createContainer() {
+function createContainer(channel: Channel<{ type: string; data: unknown }>) {
     console.log("creating container")
-    const channel = new Channel()
     return new Container<DTPServices, DTPEvents>(channel, () => {
         const uiState = new UIController()
         const projects = new ProjectsController()
@@ -78,16 +75,6 @@ function createContainer() {
         search.onSearch = (text, filters) => {
             images.buildImageSource({ text: text ?? "", filters: filters ?? [] })
         }
-
-        DTPService.connect(channel).then(async () => {
-            await Promise.all([
-                watchFolders.assignPaths(),
-                projects.loadProjects(),
-                models.refreshModels(),
-            ]).finally(() => {
-                _loader?.resolve()
-            })
-        })
 
         const controllers = {
             projects,

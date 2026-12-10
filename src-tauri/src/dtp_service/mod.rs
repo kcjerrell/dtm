@@ -19,7 +19,8 @@ pub mod export;
 
 #[allow(clippy::module_inception)]
 pub mod dtp_service;
-pub use dtp_service::{dtp_connect, dtp_lock_folder, dtp_sync_projects, get_db_url, DTPService};
+pub(crate) use dtp_service::dtp_connect;
+pub use dtp_service::{dtp_lock_folder, dtp_sync_projects, get_db_url, DTPService};
 
 pub use helpers::{AppHandleWrapper, GetFolderFilesResult, ProjectFile};
 
