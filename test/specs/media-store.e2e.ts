@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -167,6 +168,56 @@ describe("MediaStore", () => {
             thumbnail: await readFile(join(dataDir, "e2e_media", `${item.id}t.png`)),
         }
     }
+
+    it("migrates 0.6.3 Metadata history before the first MediaStore load", async () => {
+        const versionPath = join(dataDir, "e2e_version.txt")
+        const cache = join(dataDir, "e2e_images")
+        const metadata = storeFile(dataDir, "metadata")
+        const index = storeFile(dataDir, "images")
+        const source = { loadedFrom: "clipboard", type: "png", uti: "public.png" }
+        const items = [
+            { id: "a1b2c3d4e5f6", type: "png", source, loadedAt: 1730000000000, pin: 1 },
+            { id: "b2c3d4e5f6g7", type: "png", source, loadedAt: 1730000001000 },
+        ]
+        const images = Object.fromEntries(items.map(({ id, type }) => [id, { id, type }]))
+        await mkdir(cache)
+        await Promise.all([
+            writeFile(versionPath, "0.6.3"),
+            writeFile(metadata, JSON.stringify({ items, maxHistory: 10 })),
+            writeFile(index, JSON.stringify({ images })),
+            writeFile(join(cache, `${items[0].id}.png`), red),
+            writeFile(join(cache, `${items[1].id}.png`), blue),
+        ])
+
+        await launchWithSettings()
+        await expect(Metadata.history.items).toBeElementsArrayOfSize(2)
+        const migrated = await readMediaItems(dataDir)
+        expect(migrated).toEqual(
+            items.map(({ id, type, loadedAt, pin }) => {
+                const fname = `${id}.png`
+                const url = `asset://localhost/${encodeURIComponent(join(dataDir, "e2e_media", fname))}`
+                return {
+                    id,
+                    type,
+                    source,
+                    createdAt: loadedAt,
+                    url,
+                    thumbUrl: url,
+                    storage: { kind: "app", fname },
+                    $col: { metadata: { pin: pin ?? null } },
+                }
+            }),
+        )
+        expect(await selectMetadata(migrated[0], true)).toEqual([16, 12])
+        expect(await selectMetadata(migrated[1])).toEqual([24, 12])
+        expect(await listMediaFiles(dataDir)).toEqual(items.map(({ id }) => `${id}.png`))
+        for (const path of [metadata, index, cache]) expect(existsSync(path)).toBe(false)
+        const version = await browser.execute(() => {
+            const tauri = window.__TAURI__ as { app: typeof import("@tauri-apps/api/app") }
+            return tauri.app.getVersion()
+        })
+        expect(await readFile(versionPath, "utf8")).toBe(version)
+    })
 
     const exitCases = [
         { history: false, pins: false, survivors: ["mp", "mu", "cp", "cu"] },

@@ -16,6 +16,8 @@ pub mod dt_project;
 pub mod dtp_service;
 mod ffmpeg;
 mod media_snapshot;
+#[cfg(target_os = "macos")]
+mod metadata_cache_alert;
 pub mod projects_db;
 pub(crate) mod util;
 use archive::{clear_dt_archive_plan_cache, create_dt_archive, create_dt_archive_plan};
@@ -397,7 +399,8 @@ pub fn run() {
         //     project_db: Mutex::new(None)
         // })
         .setup(|app| {
-            let startup = tauri::async_runtime::block_on(run_migrations(app.handle().clone()));
+            let (startup, _leftovers) =
+                tauri::async_runtime::block_on(run_migrations(app.handle()));
             if let Some(error) = startup.error() {
                 log::error!("Projects index initialization failed: {error:#}");
             }
@@ -421,6 +424,10 @@ pub fn run() {
                 .title_bar_style(TitleBarStyle::Overlay);
 
             let _window = win_builder.build()?;
+            #[cfg(target_os = "macos")]
+            if let Some(folder) = _leftovers {
+                metadata_cache_alert::show_on_first_focus(&_window, folder);
+            }
 
             log::info!("DTM main window created successfully");
 
