@@ -3,6 +3,7 @@ import * as path from "@tauri-apps/api/path"
 import * as fs from "@tauri-apps/plugin-fs"
 import { store as createStore } from "@tauri-store/valtio"
 import { Mutex } from "async-mutex"
+import Lifecycle from "@/lifecycle"
 import { getStoreName } from "./helpers"
 
 let _appDataDir: string
@@ -49,7 +50,7 @@ function initStore() {
             saveOnChange: true,
         },
     )
-    window.addEventListener("unload", () => storeInstance.stop())
+    Lifecycle.onExit(() => storeInstance.stop(), true)
     return storeInstance
 }
 
@@ -134,17 +135,6 @@ async function syncImages(keepIds: string[] = []) {
 
         await removeImage(id)
     }
-
-    // for (const file of await fs.readDir(imageFolder)) {
-    // 	if (file.name.startsWith(".") || file.isDirectory || file.isSymlink) continue
-    // 	console.log("looking at ", file.name)
-    // 	const filename = await path.basename(file.name, await path.extname(file.name))
-    // 	const id = filename.split("_")[0]
-
-    // 	if (!keepIds.includes(id)) {
-    // 		await removeFile(await path.join(imageFolder, file.name))
-    // 	}
-    // }
 }
 
 async function copyImage(id: string) {

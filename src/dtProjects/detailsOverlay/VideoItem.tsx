@@ -23,10 +23,7 @@ function VideoItem(props: VideoItemProps) {
 
     return (
         <Grid
-            onClick={(e) => e.stopPropagation()}
             templateRows={"1fr auto auto"}
-            // width={"100%"}
-            // height={"100%"}
             maxHeight={"100%"}
             overflow={"hidden"}
             gridArea={"image"}
@@ -35,7 +32,6 @@ function VideoItem(props: VideoItemProps) {
                 <Extractor />
                 <VideoImage
                     clickToPause
-                    data-solid
                     naturalSize={{ width: naturalWidth, height: naturalHeight }}
                     width={"100%"}
                     height={"100%"}

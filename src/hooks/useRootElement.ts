@@ -1,7 +1,5 @@
 import type { RefObject } from "react"
-import { useSnapshot } from "valtio"
 import { useSetting } from "@/state/settings"
-import AppStore from "./appState"
 
 export type RootElement =
     | /** root react element, covers entire window */
@@ -36,7 +34,6 @@ export function useRootElement(rootElement: RootElement) {
     }
 
     const element = getElement(rootElement, currentView)
-    // if (!element) throw new Error(`Element ${rootElementIds[rootElement]} not found`)
     return element
 }
 

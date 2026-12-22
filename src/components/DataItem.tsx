@@ -97,7 +97,6 @@ function DataItem(props: DataItemProps) {
                 onClick={(e) => handleClick(e)}
             >
                 <motion.div
-                    // layout
                     initial={{
                         height: maxHeight,
                     }}
@@ -124,46 +123,42 @@ function getVariant(collapsible: boolean, collapsed: boolean) {
     return "expanded"
 }
 
-const Root = chakra(
-    motion.div,
-    {
-        base: {
-            position: "relative",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "stretch",
-        },
-        variants: {
-            size: {
-                sm: {
+const Root = chakra(motion.div, {
+    base: {
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "stretch",
+    },
+    variants: {
+        size: {
+            sm: {
+                fontSize: "sm",
+                "& .dataitem_content": {
                     fontSize: "sm",
-                    "& .dataitem_content": {
-                        fontSize: "sm",
-                    },
-                    "& .dataitem_label": {
-                        fontSize: "xs",
-                    },
-                    "& .dataitem_expandbutton": {
-                        fontSize: "xs",
-                    },
                 },
-                md: {
+                "& .dataitem_label": {
+                    fontSize: "xs",
+                },
+                "& .dataitem_expandbutton": {
+                    fontSize: "xs",
+                },
+            },
+            md: {
+                fontSize: "md",
+                "& .dataitem_content": {
                     fontSize: "md",
-                    "& .dataitem_content": {
-                        fontSize: "md",
-                    },
-                    "& .dataitem_label": {
-                        fontSize: "sm",
-                    },
-                    "& .dataitem_expandbutton": {
-                        fontSize: "sm",
-                    },
+                },
+                "& .dataitem_label": {
+                    fontSize: "sm",
+                },
+                "& .dataitem_expandbutton": {
+                    fontSize: "sm",
                 },
             },
         },
     },
-    // { defaultProps: { layout: "position" } },
-)
+})
 
 const Label = chakra(
     motion.div,
@@ -179,7 +174,6 @@ const Label = chakra(
     },
     {
         defaultProps: {
-            //  layout: true,
             className: "dataitem_label",
         },
     },
@@ -228,16 +222,8 @@ const Content = chakra(
             borderRadius: "sm",
             userSelect: "auto",
             cursor: "text",
-            // _dark: {
-            //     _hover: {
-            //         bgColor: "bg.3",
-            //     },
-            // },
             fontSize: "sm",
             _hover: {
-                // boxShadow: "0px 1px 2px -1px #00000055, 0px 2px 6px -2px #00000022",
-                // boxShadow: "2px 2px 4px -2px #00000055, -2px 2px 4px -2px #00000055",
-                // transform: "translateY(-1px)",
                 border: "1px solid {colors.grayc.10}",
                 bgColor: "grayc.15",
                 transition:
@@ -246,9 +232,6 @@ const Content = chakra(
             transition:
                 "box-shadow 0.3s ease-in-out, transform 0.3s ease-in-out, background-color 0.3s ease-in-out",
             transitionDelay: "0.25s",
-            // _selection: {
-            //     bgColor: "red",
-            // },
         },
         variants: {
             collapse: {
@@ -278,8 +261,6 @@ const Content = chakra(
                         left: 0,
                         transition: "all 0.5s ease-in-out",
                     },
-                    // height: "auto",
-                    // maxHeight: "unset !important",
                     paddingBottom: "1rem",
                 },
                 normal: {},
@@ -578,17 +559,17 @@ const templates = {
     },
     // todo: find out what model versions these are for
     Stage2: (props: DataItemTemplateProps<"stage2">) => {
-        const { value, ...rest } = props
+        const { value } = props
         if (!value || (value.guidance === 0 && value.steps === 0)) return null
         return null
     },
     ImagePrior: (props: DataItemTemplateProps<"imagePrior">) => {
-        const { value, ...rest } = props
+        const { value } = props
         if (!value || value.steps === 0) return null
         return null
     },
     AestheticScore: (props: DataItemTemplateProps<"aestheticScore">) => {
-        const { value, ...rest } = props
+        const { value } = props
         if (!value || (value.positive === 0 && value.negative === 0)) return null
         return null
     },

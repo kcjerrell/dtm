@@ -6,7 +6,6 @@ export interface IContainer<
     T extends { [K in keyof T]: IStateService } = object,
     E extends EventMap = EventMap,
 > extends EventEmitter<{ [K in keyof E]: E[K] }> {
-    //static register<T extends object, E extends object>(name: keyof T, service: T[typeof name]): IContainer<T, E>;
     services: T
     getService<K extends keyof T>(name: K): T[K]
     getFutureService<K extends keyof T>(name: K): Promise<T[K]>
@@ -20,7 +19,7 @@ export type EventMap = {
 
 export type ContainerEventHandler<P extends object | never = never> = (payload: P) => void
 
-export interface IStateService<C extends IContainer = IContainer> extends IDisposable {}
+export interface IStateService<_C extends IContainer = IContainer> extends IDisposable {}
 
 /**
  * Abstract base class for controllers using valtio state proxies

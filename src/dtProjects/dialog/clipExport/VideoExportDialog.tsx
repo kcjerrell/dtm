@@ -25,7 +25,7 @@ function VideoExportDialog(props: DialogProps<VideoExportDialogState>) {
     const [width, setWidth] = useState(defaultWidth)
     const [height, setHeight] = useState(defaultHeight)
     const [fps, setFps] = useState(historyNode.clip?.framesPerSecond ?? 25)
-    const audio = historyNode.clip?.audioId ? `audio_${historyNode.clip?.audioId}` : undefined
+    const _audio = historyNode.clip?.audioId ? `audio_${historyNode.clip?.audioId}` : undefined
 
     const [frameSourceSetting, setFrameSourceSetting] = useSetting("vidExport.videoSource")
     const [frameSource, setFrameSource] = useState<FrameSource>(frameSourceSetting as FrameSource)
@@ -111,7 +111,6 @@ function VideoExportDialog(props: DialogProps<VideoExportDialogState>) {
                 width,
                 height,
                 fps,
-                // outFps: 60,
                 useTensor: frameSource === "tensor",
                 outputFile: savePath,
                 imageId: image.id,
@@ -147,16 +146,7 @@ function VideoExportDialog(props: DialogProps<VideoExportDialogState>) {
             </HStack>
 
             <PanelSection variant={"dialog"} asChild>
-                <Grid
-                    display={"grid"}
-                    gridTemplateColumns={"1fr 1fr"}
-                    // bgColor={"grayc.15"}
-                    // _dark={{ bgColor: "grayc.13" }}
-                    paddingX={4}
-                    paddingY={2}
-                    // borderRadius={"lg"}
-                    // variant={"inset"}
-                >
+                <Grid display={"grid"} gridTemplateColumns={"1fr 1fr"} paddingX={4} paddingY={2}>
                     <VStack alignItems="stretch" gap={1} paddingRight={4}>
                         <PanelSectionHeader padding={0}>Size</PanelSectionHeader>
                         <VStack alignItems={"stretch"}>
@@ -167,7 +157,9 @@ function VideoExportDialog(props: DialogProps<VideoExportDialogState>) {
                                     variant={"subtle"}
                                     value={width.toString()}
                                     onValueChange={(e: { value: string | null }) =>
-                                        handleWidthChange(parseInt(e.value || "0") || defaultWidth)
+                                        handleWidthChange(
+                                            parseInt(e.value || "0", 10) || defaultWidth,
+                                        )
                                     }
                                     min={64}
                                     max={4096}
@@ -188,7 +180,7 @@ function VideoExportDialog(props: DialogProps<VideoExportDialogState>) {
                                     value={height.toString()}
                                     onValueChange={(e: { value: string | null }) =>
                                         handleHeightChange(
-                                            parseInt(e.value || "0") || defaultHeight,
+                                            parseInt(e.value || "0", 10) || defaultHeight,
                                         )
                                     }
                                     min={64}
@@ -225,7 +217,7 @@ function VideoExportDialog(props: DialogProps<VideoExportDialogState>) {
                                     variant={"subtle"}
                                     value={fps.toString()}
                                     onValueChange={(e: { value: string | null }) => {
-                                        const nextVal = parseInt(e.value || "0") || 1
+                                        const nextVal = parseInt(e.value || "0", 10) || 1
                                         // If the difference is exactly 2 or 1, it's likely a step from the trigger.
                                         // We snap to the next/prev even number in that case.
                                         const diff = nextVal - fps
@@ -320,9 +312,10 @@ function VideoExportDialog(props: DialogProps<VideoExportDialogState>) {
                 </VStack>
             </PanelSection>
 
-            <ffmpeg.FfmpegComponent>
-                FFMPEG must be downloaded before video can be exported.
-            </ffmpeg.FfmpegComponent>
+            <ffmpeg.FfmpegComponent
+                macMessage="FFmpeg must be downloaded before video can be exported."
+                linuxMessage="Please install FFmpeg and FFprobe with your package manager in order to export video."
+            />
 
             {(isExporting ||
                 videoProgress.text === "Done" ||

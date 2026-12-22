@@ -5,12 +5,14 @@ import { useSnapshot } from "valtio"
 import { AppRoot, CheckRoot, Sidebar, ViewContainer } from "@/components"
 import { Preview, useIsPreviewActive } from "@/components/preview"
 import { useColorMode } from "./components/ui/color-mode"
+import { Toaster } from "./components/ui/toaster"
 import AppStore from "./hooks/appState"
 import { useDragWindow } from "./hooks/useDragWindow"
 import { useMetadataDrop } from "./hooks/useDrop"
 import { updateMenu } from "./menu"
 import { useSetting } from "./state/settings"
 import { getView, viewDescription } from "./views"
+import { checkWhatsNew } from "./whatsNew"
 
 function App() {
     const mountedViews = useRef<Set<string>>(new Set())
@@ -36,6 +38,11 @@ function App() {
                 console.debug("Loaded app")
             })()
         }
+    }, [])
+
+    useEffect(() => {
+        const checked = checkWhatsNew()
+        if (import.meta.env.MODE === "e2e") window.__whatsNewChecked = checked
     }, [])
 
     return (
@@ -85,6 +92,7 @@ function App() {
                 </CheckRoot>
             </LayoutGroup>
             <Preview />
+            <Toaster />
         </AppRoot>
     )
 }
