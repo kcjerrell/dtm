@@ -16,6 +16,8 @@ pub mod dt_project;
 pub mod dtp_service;
 mod ffmpeg;
 mod media_snapshot;
+#[cfg(target_os = "macos")]
+mod metadata_cache_alert;
 pub mod projects_db;
 pub(crate) mod util;
 use archive::{clear_dt_archive_plan_cache, create_dt_archive, create_dt_archive_plan};
@@ -330,6 +332,7 @@ pub fn run() {
             bookmarks::resolve_bookmark,
             bookmarks::stop_accessing_bookmark,
             dtp_connect,
+            dtp_service::dtp_service::dtp_reset_projects_database,
             dtp_service::data::dtp_pick_watch_folder,
             dtp_service::data::dtp_find_image_from_preview_id,
             dtp_service::data::dtp_find_predecessor,
@@ -366,30 +369,46 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("dtm", |ctx, request, responder| {
             let app_handle = ctx.app_handle().clone();
             tauri::async_runtime::spawn(async move {
-                let dtp_service = app_handle.state::<dtp_service::DTPService>();
-                let dtm_protocol = dtp_service.dtm_protocol().await;
-                if request.uri().host() == Some("dtproject") {
-                    dtm_protocol
-                        .dtm_dtproject_protocol(request, responder)
-                        .await;
+                let (status, message) = if request.uri().host() == Some("dtproject") {
+                    let dtp_service = app_handle.state::<dtp_service::DTPService>();
+                    match dtp_service.dtm_protocol().await {
+                        Ok(dtm_protocol) => {
+                            dtm_protocol
+                                .dtm_dtproject_protocol(request, responder)
+                                .await;
+                            return;
+                        }
+                        Err(_) => (
+                            http::StatusCode::SERVICE_UNAVAILABLE,
+                            "Projects index unavailable",
+                        ),
+                    }
                 } else {
-                    responder.respond(
-                        http::Response::builder()
-                            .status(http::StatusCode::BAD_REQUEST)
-                            .header(http::header::CONTENT_TYPE, mime::TEXT_PLAIN.essence_str())
-                            .body("failed to read file".as_bytes().to_vec())
-                            .unwrap_or_else(|_| http::Response::new(Vec::new())),
-                    );
-                }
+                    (http::StatusCode::BAD_REQUEST, "failed to read file")
+                };
+                responder.respond(
+                    http::Response::builder()
+                        .status(status)
+                        .header(http::header::CONTENT_TYPE, mime::TEXT_PLAIN.essence_str())
+                        .body(message.as_bytes().to_vec())
+                        .unwrap_or_else(|_| http::Response::new(Vec::new())),
+                );
             });
         })
         // .manage(AppState {
         //     project_db: Mutex::new(None)
         // })
         .setup(|app| {
-            tauri::async_runtime::block_on(run_migrations(app.handle().clone())).map_err(
-                |error| format!("failed to migrate the application database: {error:#}"),
-            )?;
+            let (startup, _leftovers) =
+                tauri::async_runtime::block_on(run_migrations(app.handle()));
+            if let Some(error) = startup.error() {
+                log::error!("Projects index initialization failed: {error:#}");
+            }
+            app.manage(startup);
+
+            let app_handle_wrapper = dtp_service::AppHandleWrapper::from(app.handle());
+            app.manage(dtp_service::DTPService::new(app_handle_wrapper.clone()));
+            app.manage(app_handle_wrapper);
 
             let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title("DTM")
@@ -405,14 +424,13 @@ pub fn run() {
                 .title_bar_style(TitleBarStyle::Overlay);
 
             let _window = win_builder.build()?;
+            #[cfg(target_os = "macos")]
+            if let Some(folder) = _leftovers {
+                metadata_cache_alert::show_on_first_focus(&_window, folder);
+            }
 
             log::info!("DTM main window created successfully");
 
-            let app_handle_wrapper = dtp_service::AppHandleWrapper::new(Some(app.handle().clone()));
-            let dtp_service = dtp_service::DTPService::new(app_handle_wrapper.clone());
-
-            app.manage(dtp_service);
-            app.manage(app_handle_wrapper);
             // tauri::async_runtime::spawn(async move {
             //     if let Err(e) = dtp_service.init().await {
             //         eprintln!("Failed to init DB: {}", e);

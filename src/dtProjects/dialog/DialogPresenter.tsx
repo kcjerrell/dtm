@@ -100,7 +100,8 @@ function DialogPresenter(props: DialogPresenterComponentProps) {
                     role={"dialog"}
                     aria-modal="true"
                     border={"1px solid"}
-                    borderColor={"grayc.10"}
+                    borderColor={"grays.7/50"}
+
                     {...panelProps}
                 >
                     <Dialog onClose={() => uiState.hideDialog()} {...dialogProps} />
