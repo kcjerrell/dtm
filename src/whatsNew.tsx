@@ -61,7 +61,7 @@ function CompareDetails(props: ChakraProps) {
                         generally available rather than tucked away in a project archive dialog.
                     </Text>
                     <Text margin={1}>
-                        So Compare became the focus of this release, and after round of UI
+                        So Compare became the focus of this release, and after a round of UI
                         improvements, the next update will be for DTZip - a project archive that
                         preserves all project data, including moodboard, and remains searchable in
                         DTM.
