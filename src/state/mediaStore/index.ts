@@ -1,8 +1,8 @@
-import { convertFileSrc, invoke } from "@tauri-apps/api/core"
+import { convertFileSrc } from "@tauri-apps/api/core"
 import { store as createStore } from "@tauri-store/valtio"
 import { Mutex } from "async-mutex"
 import { customAlphabet } from "nanoid"
-import { proxy, snapshot } from "valtio"
+import { proxy } from "valtio"
 import { batch } from "valtio-reactive"
 import Lifecycle from "@/lifecycle"
 import { clearArray, getStoreName } from "@/utils/helpers"
@@ -46,8 +46,7 @@ function getSourceKey(source: MediaItemSource | undefined) {
 }
 
 function createMediaStore() {
-    const tauriStore: ReturnType<typeof initStore> = initStore()
-    const store = tauriStore.state
+    const { state: store }: ReturnType<typeof initStore> = initStore()
     const {
         promise: isReadyPromise,
         resolve: resolveReady,
@@ -107,12 +106,6 @@ function createMediaStore() {
 
     async function waitForReady() {
         await isReadyPromise
-    }
-
-    async function persist() {
-        await waitForReady()
-        // Send the current state and await the backend's immediate save in the same call.
-        await invoke("plugin:valtio|patch", { id: tauriStore.id, state: snapshot(store) })
     }
 
     function getNewId() {
@@ -418,7 +411,6 @@ function createMediaStore() {
         getCollection,
         useCollection,
         waitForReady,
-        persist,
         reset,
         copyImageToClipboard,
         saveCopy,

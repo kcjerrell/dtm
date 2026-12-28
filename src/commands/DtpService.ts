@@ -16,9 +16,13 @@ type MaybeReadonly<T> = T | Readonly<T>
 
 const dbLoader = Promise.withResolvers<void>()
 
-async function connect(channel: Channel) {
+async function connect<T>(channel: Channel<T>) {
     await invoke("dtp_connect", { channel, autoWatch: true })
     dbLoader.resolve()
+}
+
+async function resetProjectsDatabase() {
+    await invoke("dtp_reset_projects_database")
 }
 
 async function lockFolder(watchfolderId: number) {
@@ -153,6 +157,7 @@ async function getResourceJson(
 
 const DTPService = {
     connect,
+    resetProjectsDatabase,
     listProjects,
     updateProjectExclude,
     listImages,

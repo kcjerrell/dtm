@@ -1,21 +1,11 @@
 import { MediaItemBase } from "@/state/mediaStore/MediaItem"
-import { type MediaItemSource, type MediaState, VALID_VIDEO_TYPES } from "@/state/mediaStore/types"
+import { type MediaState, VALID_VIDEO_TYPES } from "@/state/mediaStore/types"
 import { getSetting } from "@/state/settings"
 import type { DrawThingsMetaData } from "@/types"
 import type { ExifType } from "./imageMetadata"
 
-export type MdItemConstructorOpts = {
-    // when recreating an item from store, we will use the same id
-    id?: string
-    pin?: number | null
-    loadedAt?: number
-    source: MediaItemSource
-    type: string
-}
-
 type MetadataItemState = {
     pin: number | null
-    legacyId?: string
 }
 
 abstract class MdItem extends MediaItemBase<MetadataItemState> {
@@ -44,16 +34,6 @@ abstract class MdItem extends MediaItemBase<MetadataItemState> {
     abstract get dtData(): DrawThingsMetaData | null | undefined
 
     abstract hasMetadata(): Promise<boolean>
-
-    toJSON() {
-        return {
-            id: this.id,
-            source: this.source,
-            pin: this.pin,
-            loadedAt: this.createdAt,
-            type: this.type,
-        }
-    }
 }
 
 export default MdItem

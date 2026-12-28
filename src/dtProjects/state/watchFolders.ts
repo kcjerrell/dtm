@@ -90,8 +90,6 @@ class WatchFoldersController extends DTPStateController<WatchFoldersControllerSt
             await this.loadWatchFolders()
             await this.container.getService("projects").loadProjects()
         })
-
-        this.assignPaths().then(() => {})
     }
 
     async loadWatchFolders() {

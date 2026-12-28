@@ -1,13 +1,15 @@
 use std::{
-    fs,
+    fs, io,
+    path::Path,
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc,
     },
 };
 
+use anyhow::Context;
 use dtm_macros::{dtm_command, dtp_commands};
-use tauri::{ipc::Channel, State};
+use tauri::{ipc::Channel, AppHandle, State};
 use tokio::sync::{Mutex, OnceCell, RwLock};
 
 use crate::{
@@ -22,6 +24,7 @@ use crate::{
         watch::WatchService,
         AppHandleWrapper,
     },
+    migrations::ProjectsIndexStartup,
     projects_db::{get_last_row, DtmProtocol, ProjectsDb},
 };
 
@@ -113,9 +116,9 @@ impl DTPService {
             .ok_or_else(|| anyhow::anyhow!("DB not ready"))
     }
 
-    pub async fn dtm_protocol(&self) -> &DtmProtocol {
+    pub async fn dtm_protocol(&self) -> anyhow::Result<&DtmProtocol> {
         self.dtm_protocol
-            .get_or_init(|| async { DtmProtocol::new(self.get_db().await.unwrap()) })
+            .get_or_try_init(|| async { Ok(DtmProtocol::new(self.get_db().await?)) })
             .await
     }
 
@@ -307,18 +310,93 @@ pub async fn dtp_test(state: State<'_, AppHandleWrapper>) -> crate::TAResult<()>
 // scheduler.add_job(SyncJob);
 // Ok("ok".to_string())
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ProjectsConnectionError {
+    message: String,
+    can_reset: bool,
+}
+
+impl std::fmt::Display for ProjectsConnectionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl From<anyhow::Error> for ProjectsConnectionError {
+    fn from(error: anyhow::Error) -> Self {
+        Self {
+            message: format!("{error:#}"),
+            can_reset: false,
+        }
+    }
+}
+
 #[dtm_command]
-pub async fn dtp_connect(
+pub(crate) async fn dtp_connect(
     app_handle: State<'_, AppHandleWrapper>,
     state: State<'_, DTPService>,
+    startup: State<'_, ProjectsIndexStartup>,
     channel: Channel<DTPEvent>,
     auto_watch: bool,
-) -> crate::TAResult<()> {
-    let db_path = get_db_url(&app_handle);
+) -> Result<(), ProjectsConnectionError> {
+    if let Some(error) = startup.error() {
+        return Err(ProjectsConnectionError {
+            message: format!("{error:#}"),
+            can_reset: startup.can_reset(),
+        });
+    }
+    let db_path = get_db_url(&app_handle)?;
+    state.connect(channel, auto_watch, db_path).await?;
     if !cfg!(feature = "e2e") {
         check_old_path(&app_handle);
     }
-    state.connect(channel, auto_watch, db_path).await?;
+    Ok(())
+}
+
+#[dtm_command]
+pub(crate) fn dtp_reset_projects_database(
+    app: AppHandle,
+    app_handle: State<'_, AppHandleWrapper>,
+    startup: State<'_, ProjectsIndexStartup>,
+) -> crate::TAResult<()> {
+    // A failed database startup prevents the Projects service from opening another connection.
+    if !startup.can_reset() {
+        return Err(anyhow::anyhow!("Projects database reset is unavailable").into());
+    }
+    let app_data_dir = app_handle
+        .get_app_data_dir()
+        .context("Failed to locate the Projects database folder")?;
+    remove_projects_database_files(&app_data_dir)?;
+    app.request_restart();
+    Ok(())
+}
+
+fn remove_projects_database_files(app_data_dir: &Path) -> anyhow::Result<()> {
+    let paths = ["-wal", "-shm", "-journal", ""]
+        .map(|suffix| app_data_dir.join(format!("{PROJECT_FILE_NAME}{suffix}")));
+    for path in &paths {
+        match fs::symlink_metadata(path) {
+            Ok(metadata) => anyhow::ensure!(
+                metadata.is_file() || metadata.is_symlink(),
+                "Expected a database file at {}",
+                path.display()
+            ),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => (),
+            Err(error) => {
+                return Err(error).with_context(|| format!("Failed to inspect {}", path.display()));
+            }
+        }
+    }
+    for path in &paths {
+        match fs::remove_file(path) {
+            Ok(()) => (),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => (),
+            Err(error) => {
+                return Err(error).with_context(|| format!("Failed to delete {}", path.display()));
+            }
+        }
+    }
     Ok(())
 }
 
@@ -330,26 +408,30 @@ const PROJECT_FILE_NAME: &str = if cfg!(feature = "e2e") {
     "projects4.db"
 };
 
-pub fn get_db_url(app_handle: &AppHandleWrapper) -> String {
-    let app_data_dir = app_handle.get_app_data_dir().unwrap();
-    if !app_data_dir.exists() {
-        std::fs::create_dir_all(&app_data_dir).expect("Failed to create app data dir");
-    }
+pub fn get_db_url(app_handle: &AppHandleWrapper) -> anyhow::Result<String> {
+    let app_data_dir = app_handle
+        .get_app_data_dir()
+        .context("Failed to locate the Projects database folder")?;
+    fs::create_dir_all(&app_data_dir).with_context(|| {
+        format!(
+            "Failed to create Projects database folder {}",
+            app_data_dir.display()
+        )
+    })?;
     let project_db_path = app_data_dir.join(PROJECT_FILE_NAME);
-    format!("sqlite://{}?mode=rwc", project_db_path.to_str().unwrap())
-}
-
-pub fn get_db_file_path(app_handle: &AppHandleWrapper) -> String {
-    let app_data_dir = app_handle.get_app_data_dir().unwrap();
-    if !app_data_dir.exists() {
-        std::fs::create_dir_all(&app_data_dir).expect("Failed to create app data dir");
-    }
-    let project_db_path = app_data_dir.join(PROJECT_FILE_NAME);
-    project_db_path.to_str().unwrap().to_string()
+    let path = project_db_path.to_str().with_context(|| {
+        format!(
+            "Projects database path is not valid UTF-8: {}",
+            project_db_path.display()
+        )
+    })?;
+    Ok(format!("sqlite://{path}?mode=rwc"))
 }
 
 fn check_old_path(app_handle: &AppHandleWrapper) {
-    let app_data_dir = app_handle.get_app_data_dir().unwrap();
+    let Ok(app_data_dir) = app_handle.get_app_data_dir() else {
+        return;
+    };
     let old_path = app_data_dir.join("projects2.db");
     if old_path.exists() {
         fs::remove_file(old_path).unwrap_or_default();

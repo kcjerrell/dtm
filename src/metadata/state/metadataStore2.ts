@@ -1,9 +1,5 @@
-import * as path from "@tauri-apps/api/path"
-import * as fs from "@tauri-apps/plugin-fs"
-import { store as createStore } from "@tauri-store/valtio"
 import { proxy } from "valtio"
 import { computed } from "valtio-reactive"
-import type { LoadedVideo } from "@/metadata/state/imageLoaders"
 import { getMediaStore } from "@/state/mediaStore"
 import type { MediaCollection } from "@/state/mediaStore/collections"
 import {
@@ -11,8 +7,7 @@ import {
     VALID_IMAGE_TYPES,
     VALID_VIDEO_TYPES,
 } from "@/state/mediaStore/types"
-import { getFlag, getSetting, updateFlag } from "@/state/settings"
-import { getStoreName } from "@/utils/helpers"
+import { getSetting } from "@/state/settings"
 import { bindProxy } from "@/utils/valtio"
 import { MdImage } from "./MdImage"
 import type MdItem from "./MdItem"
@@ -39,126 +34,6 @@ type MetadataStore = {
 }
 
 let _mdStore: MetadataStore
-const migrationFlag = "mediastore_migration"
-
-type LegacyMetadataItem = {
-    id?: unknown
-    type?: unknown
-    source?: unknown
-    pin?: unknown
-    filePath?: unknown
-    url?: unknown
-}
-
-function getLegacySource(source: unknown): MediaItemSource {
-    if (typeof source !== "object" || source === null || Array.isArray(source)) return {}
-    return source as MediaItemSource
-}
-
-async function readLegacyMetadata() {
-    const legacyStore = createStore(
-        getStoreName("metadata"),
-        { items: [] as unknown[] },
-        {
-            autoStart: false,
-            save: false,
-            filterKeys: ["items"],
-            filterKeysStrategy: "pick",
-            hooks: {
-                error(error) {
-                    throw error
-                },
-            },
-        },
-    )
-
-    try {
-        await legacyStore.start()
-        if (!Array.isArray(legacyStore.state.items)) {
-            throw new Error("Invalid items in the legacy metadata store")
-        }
-        return legacyStore.state.items
-    } finally {
-        await legacyStore.stop()
-    }
-}
-
-function getLegacyVideo(
-    item: LegacyMetadataItem,
-    type: string,
-    source: MediaItemSource,
-): LoadedVideo | undefined {
-    // The release saves the local path separately from the asset URL and source metadata.
-    for (const location of [item.filePath, source.file, source.url, item.url]) {
-        if (typeof location !== "string") continue
-        if (location.startsWith("/")) return { kind: "file", location, type, source }
-        if (/^files?:\/\//i.test(location)) {
-            const url = new URL(location.replace(/^files:/i, "file:"))
-            return { kind: "file", location: decodeURIComponent(url.pathname), type, source }
-        }
-        if (/^https?:\/\//i.test(location)) return { kind: "url", location, type, source }
-    }
-}
-
-async function migrateLegacyMetadata(collection: MetadataStore["collection"]) {
-    const items = await readLegacyMetadata()
-    if (!items.length) return
-
-    const imageStoreFolder = await path.join(await path.appDataDir(), getStoreName("images"))
-    const migratedIds = new Set(collection.items.map((item) => item.cState.legacyId))
-    const errors: Error[] = []
-
-    for (const entry of items) {
-        if (typeof entry !== "object" || entry === null) continue
-        const legacyItem = entry as LegacyMetadataItem
-        const { id, type } = legacyItem
-        // Legacy IDs were generated from a 12-character lowercase alphanumeric alphabet.
-        if (typeof id !== "string" || !/^[0-9a-z]{12}$/.test(id) || typeof type !== "string") {
-            console.warn("Skipping invalid legacy metadata entry", id)
-            continue
-        }
-        if (migratedIds.has(id)) continue
-
-        const source = getLegacySource(legacyItem.source)
-        const pin = legacyItem.pin
-        const state = {
-            legacyId: id,
-            pin: typeof pin === "number" && Number.isFinite(pin) && pin > 0 ? pin : null,
-        }
-        try {
-            let item: MdItem | undefined
-            if (VALID_IMAGE_TYPES.includes(type)) {
-                const imagePath = await path.join(imageStoreFolder, `${id}.${type}`)
-                if (!(await fs.exists(imagePath))) {
-                    console.warn("Legacy image cache file is missing", imagePath)
-                    continue
-                }
-                item = await collection.addItem(await fs.readFile(imagePath), type, source, state)
-            } else if (VALID_VIDEO_TYPES.includes(type)) {
-                const video = getLegacyVideo(legacyItem, type, source)
-                if (!video) {
-                    console.warn("Legacy video location is missing", id)
-                    continue
-                }
-                item = await collection.addMedia(video, state)
-            } else {
-                console.warn("Skipping unsupported legacy metadata type", id, type)
-                continue
-            }
-
-            if (!item) throw new Error("Imported item is unavailable")
-            if (item.pin == null && state.pin != null) item.cState.pin = state.pin
-            migratedIds.add(id)
-        } catch (error) {
-            errors.push(new Error(`Failed to migrate legacy metadata item ${id}`, { cause: error }))
-        }
-    }
-
-    await getMediaStore().persist()
-    if (errors.length) {
-        throw new AggregateError(errors, "Some legacy metadata items could not be imported")
-    }
-}
 
 function getStore() {
     if (!_mdStore) {
@@ -245,17 +120,6 @@ function initStore(): MetadataStore {
             item.cState.pin = index + 1
         })
     }
-
-    void collection
-        .waitForReady()
-        .then(async () => {
-            if (getFlag(migrationFlag)) return
-            await migrateLegacyMetadata(collection)
-            updateFlag(migrationFlag)
-        })
-        .catch((error) => {
-            console.error("Legacy metadata migration failed", error)
-        })
 
     return {
         state,

@@ -16,7 +16,7 @@ export type StoredMediaItem = {
     storage: { kind: string; fname?: string }
     source: { file?: string; projectFile?: string; nodeId?: number; tensorId?: string }
     $col: {
-        metadata?: { pin?: number | null; legacyId?: string }
+        metadata?: { pin?: number | null }
         icompare?: { pin?: number | null }
     }
 }
